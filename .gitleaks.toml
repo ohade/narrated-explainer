@@ -1,0 +1,32 @@
+title = "Narrated Explainer public release checks"
+
+# Observed false positives, 2026-11-10: generic-api-key classified a published
+# Whisper tokenizer SHA-256 and 12 reproducible narration cache hashes as keys.
+# The tokenizer bytes match the pinned upstream revision. Each cache hash
+# recomputes from the shipped engine, voice, speed and spoken text via clip_key.
+# Only these exact public digest values are exempt; no rule, path or commit is skipped.
+# Gitleaks 8.30.1 README documents inheriting defaults and rule-specific allowlists.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+  [[rules.allowlists]]
+  description = "Verified public model and narration SHA-256 values"
+  regexTarget = "secret"
+  regexes = [
+    '''^929c5252409436dce1b38a75d1abbcb5e132d170d8e324e4e04ed915fa2d22df$''',
+    '''^702a273ffed03af6d642f46244b3a31f60b19cd16691b222fe488c8ce2860726$''',
+    '''^7ed444ecd516d897b218b51bd969d0290e814bc7da5b3eeef359925e3ab30335$''',
+    '''^1d87c642156c3d757a826bdc1dc60d9907466271c729857b4196f518f26b8a06$''',
+    '''^0824f3e507a58d8cc41c498fb777368bd133ed5d382ce11fda1c3bdd41d75746$''',
+    '''^8dbdfba44219ee565e18c85b57c65447e85b21a8056a8f3ba95cb2215dae61fd$''',
+    '''^242b517ba92fc65a91da23741a5aff917e72032d625708c19d4e3308da2c60a0$''',
+    '''^255b6093621298f89f5e9194ef74b44c73c8608498d6312d147cdc5fb8a3d3c2$''',
+    '''^855a988c80ffdb2ce0dc7bfd1e298650d4f8e956262d333d2900215d3cfe4ff8$''',
+    '''^e07f4d17e9dbeb080b6f0707f60731746c8d1aec05a9f539b149b14d2b65aa58$''',
+    '''^1d1fb82aef1cd86b9b8e25560fc7ed46bf98c662bc6bb85297842925684ebb2e$''',
+    '''^13a0b9d3d8b4ec192cfbd54276c76c4613b232f325d5c5a060c75eb42e34d294$''',
+    '''^bc23d33d08657e51da6621b80613d68534417d83d0fb26fb120ea17c499c3984$''',
+  ]

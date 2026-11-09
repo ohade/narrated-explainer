@@ -15,7 +15,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test "src/narrated_explainer/runtime/tests/*.test.mjs" "examples/*/*.test.mjs"
+      - run: node --test "src/narrated_explainer/runtime/tests/*.test.mjs" "examples/*/*.test.mjs" "src/narrated_explainer/deck/tests/*.test.mjs" "tests/workflows/*.test.mjs"
+      - run: node tests/workflows/check-syntax.mjs
       - run: uv run --frozen playwright install --with-deps chromium
       - run: uv run pytest -q -m "not slow"
   browser:
