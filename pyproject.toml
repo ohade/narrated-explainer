@@ -20,6 +20,12 @@ dev = ["pytest>=8.3,<9"]
 [tool.hatch.build.targets.wheel]
 packages = ["src/narrated_explainer"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"workflows" = "narrated_explainer/resources/workflows"
+"entrypoints" = "narrated_explainer/resources/entrypoints"
+"skills/narrated-explainer" = "narrated_explainer/resources/skill"
+"tools/migration" = "narrated_explainer/resources/migration"
+
 [tool.pytest.ini_options]
 markers = ["slow: real local model inference"]
 testpaths = ["tests"]

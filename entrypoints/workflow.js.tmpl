@@ -1,0 +1,7 @@
+export const meta = @METADATA@;
+
+const {readFile}=await import('node:fs/promises');
+const config=JSON.parse(await readFile(@CONFIG_PATH@,'utf8'));
+const {run}=await import(config.workflow_url);
+const {createRuntime}=await import(config.adapter_url);
+return await run({args,phase,agent,runtime:createRuntime(config,log)});

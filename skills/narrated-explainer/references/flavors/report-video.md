@@ -17,6 +17,9 @@ budgets, identity and evidence gates from the configured host adapter. The engin
 be used directly without a host workflow service. A tool unavailable in one host is not claimed
 to be available in another.
 
+Follow [orchestration](../orchestration.md) for the exported workflow, local bindings,
+stage contracts, native recovery, correction limits, review ownership and known render limits.
+
 Use `explainer report-video <command> <project>` with `new`, `facts`, `lint`, `build`, `check`,
 `sheet`, `render` or `ready`. `--status-json` reports the completed command status;
 `--scenes` selects named scenes where supported. Offline data is a fixture/replay path and never

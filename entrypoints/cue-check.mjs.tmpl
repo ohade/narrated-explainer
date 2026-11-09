@@ -1,0 +1,4 @@
+// Compatibility CLI; the checker is an installed public resource.
+import {readFileSync} from 'node:fs';
+const config=JSON.parse(readFileSync(@CONFIG_PATH@,'utf8'));
+await import(config.cue_check_url);
