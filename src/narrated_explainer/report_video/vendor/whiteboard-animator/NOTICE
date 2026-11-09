@@ -1,0 +1,10 @@
+Stroke reveal design and CRAFT preprocessing adapted from whiteboard-animator.
+Source: https://github.com/masihsultani/whiteboard-animator
+Commit: e6e4dbcfc06e65b82490323a78bd9c277a9e2a0b
+Copyright (c) 2026 Masih Sultani. MIT License (LICENSE beside this notice).
+The implementation uses OpenCV instead of scipy for path extraction and
+ONNX Runtime CPU for CRAFT inference. OpenCV 4.13 could not load the pinned
+dynamic-shape ONNX graph (observed in both native tests, 2026-10-08).
+CRAFT model source at this commit: whiteboard_animator/models/craft.onnx.
+Model weights are machine-local under models/, excluded from git.
+Unlike upstream's optional detector, a missing or broken detector fails closed.

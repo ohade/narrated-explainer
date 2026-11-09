@@ -1,0 +1,7 @@
+HyperFrames browser audits
+Source: https://github.com/heygen-com/hyperframes
+Commit: 21d14b25b3b3530da60ccbc9ad58788398b797c0
+License: Apache License 2.0 (LICENSE beside this notice).
+The two browser scripts are vendored without modification. No HyperFrames CLI,
+telemetry, package dependencies, update check or registry is installed.
+The upstream root has no NOTICE file at this commit; this file records provenance.
