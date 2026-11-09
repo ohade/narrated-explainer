@@ -43,6 +43,61 @@ def new_story(destination: Path, template=None) -> None:
     shutil.copytree(str(template), destination)
 
 
+def _flavor_parsers(commands) -> None:
+    deck = commands.add_parser("deck", help="Narrate or check a slide deck")
+    deck_actions = deck.add_subparsers(dest="action", required=True)
+    narrate = deck_actions.add_parser("narrate", help="Record each slide's narration")
+    narrate.add_argument("directory", type=Path)
+    narrate.add_argument("--voice", default="af_heart")
+    narrate.add_argument("--kokoro", default="http://127.0.0.1:8880")
+    narrate.add_argument("--speed", type=_positive_number, default=1.0)
+    check = deck_actions.add_parser("check", help="Check the built deck")
+    check.add_argument("directory", type=Path)
+    check.add_argument("--html", default="deck.html")
+    review = commands.add_parser("review", help="Build or check a pinned code-review deck")
+    review_actions = review.add_subparsers(dest="action", required=True)
+    for action in ("build", "cues", "check"):
+        review_actions.add_parser(action).add_argument("directory", type=Path)
+    report = commands.add_parser("report-video", help="Make a video from a finished report")
+    report_actions = report.add_subparsers(dest="action", required=True)
+    for action in ("new", "facts", "lint", "build", "check", "sheet", "render", "ready"):
+        leaf = report_actions.add_parser(action)
+        leaf.add_argument("directory", type=Path)
+        leaf.add_argument("--scenes")
+        leaf.add_argument("--offline", action="store_true")
+        leaf.add_argument("--status-json", action="store_true")
+
+
+def _run_flavor(args) -> int:
+    directory = str(args.directory)
+    if args.command == "deck":
+        if args.action == "narrate":
+            from .deck.narration import main
+            return main([directory, "--voice", args.voice, "--kokoro", args.kokoro,
+                         "--speed", str(args.speed)])
+        from .deck.checks.deck import main
+        return main([directory, "--html", args.html])
+    if args.command == "review":
+        if args.action == "build":
+            from .code_review.build import build
+            build(directory)
+            return 0
+        if args.action == "cues":
+            from .code_review.cues import main
+            return main([directory])
+        from .code_review.verify import run
+        return run(directory)
+    from .report_video.nvideo import main
+    argv = [args.action, directory]
+    if args.scenes is not None:
+        argv.extend(["--scenes", args.scenes])
+    if args.offline:
+        argv.append("--offline")
+    if args.status_json:
+        argv.append("--status-json")
+    return main(argv)
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="explainer", description="Build local, offline narrated SVG stories.",
                                      epilog="Start: explainer new my-story; explainer narrate my-story; explainer build my-story")
@@ -70,10 +125,13 @@ def _parser() -> argparse.ArgumentParser:
     diagnostic = commands.add_parser("doctor", help="Inspect packages, models, encoder and browser")
     diagnostic.add_argument("--smoke", action="store_true")
     diagnostic.add_argument("--json", action="store_true", help="Versioned JSON result")
+    _flavor_parsers(commands)
     return parser
 
 
 def _run(args) -> int:
+    if args.command in ("deck", "review", "report-video"):
+        return _run_flavor(args)
     if args.command == "new":
         new_story(args.directory)
         print(f"Created {args.directory}. Next: explainer narrate {args.directory}")

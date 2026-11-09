@@ -1,0 +1,62 @@
+# Code-review flavor
+
+Read [teaching](../teaching.md) first. Resolve `by-commit` or `whole-pr` once from the request;
+ask once when absent. Narration and animation-before-code are part of both modes.
+The brief records the resolved format and mode; it does not override the user's request.
+
+Freeze the repository, comparison base, target, head and ordered commit SHAs in `review.json`
+before scene work. Record why the comparison base was chosen. Every displayed excerpt is checked
+against its pinned ref, path and line range, allowing only the common display dedent. A substring
+found elsewhere on the page does not prove placement. A moved branch must not change a rebuild.
+
+## Opening and ending
+
+Open with purpose, system boundaries, one whole-system picture, the frozen source range and the
+code-mark legend. End with a self-check and the actual evidence limits.
+Use [the review outline](../../templates/code-review-outline.md).
+
+## By commit
+
+Follow the frozen commit list. For each commit, show its narrated behavior animation before its
+narrated code stops. Code comes from that commit's ref. Explain intermediate behavior as
+intermediate, including when a later commit changes it. A slide covering several commits goes
+before the first of them. Name merge/comment-only commits in the overview without inventing stops.
+
+The tree shows net changed files with review-wide badges, bolds the current commit's changed
+files with that commit's badge, and highlights the current code file at the same narration cue.
+A historical file absent from the final diff is labeled as historical context.
+
+## Whole PR
+
+Show the final behavior once as an animated narrated story, then walk final-head source in runtime
+order: entry, decisions, calls, writes, failure/recovery and tests. Name independent paths separately.
+Author stable stop IDs and an explicit flow list; neither commit order nor alphabetical file order
+defines the walk. Validate the flow against the pinned head. An exceptional historical excerpt has
+its own pinned ref and an explicit historical label.
+
+The tree shows net changed files, review-wide badges and the current file. It has no “this commit”
+emphasis. Links and stop numbers derive from stable IDs. A reviewer's flow map is input only after
+it has been checked against source; no additional reviewer pipeline is required.
+
+## Pictures, code and cues
+
+Use actor zones and traveling tokens for behavior. Each code stop shows one file, one active target,
+and a Dracula code panel. A red arrow/frame names the current code; a cyan bar identifies the
+explained statement; a green strip marks added lines; a side card explains why, an example or result.
+Use route cards for calls and one chip per code stop. Keep code at least 16 rendered pixels, with
+no horizontal scrolling at 1600×1000 and 1440×900. Split long stops instead of shrinking code.
+
+Resolve cue IDs from the clip's word timings. Marks, side cards, tree highlights and high-level
+stages follow audio time, including pause, seek, replay and navigation. Do not guess delays.
+Changing a semantic claim also changes a picture that expresses that claim. Declare reused clip
+hashes and preserve their bytes; name re-recorded clips explicitly.
+
+## Project and commands
+
+Keep `review.json`, frozen English `outline.md`, authored `content.py`, `cues.json` and `audio/`
+in the project. Generated output is `code/`, `build/`, `narration.json` and `deck.html`.
+New manifests contain `mode: by-commit` or `mode: whole-pr`; only legacy rebuilds may omit it.
+
+Run `explainer review build <project>`, `explainer review cues <project>` and
+`explainer review check <project>`. Follow [delivery](../delivery.md) for deck, bilingual/design
+and browser acceptance. English source and intermediate checks do not close final delivery.

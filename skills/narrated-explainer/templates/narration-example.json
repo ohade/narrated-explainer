@@ -1,0 +1,6 @@
+{
+  "_note": "Synthetic English narration. Freeze meaning before recording and translation. One entry per slide; English in both page languages.",
+  "1": "Here is the whole mechanism. A producer submits one task. The queue holds that task until a worker reads it. We will follow the same task through completion.",
+  "2": "The worker finishes the task first. Then it sends one acknowledgment. That acknowledgment tells the queue the task is complete.",
+  "3": "Check yourself. What tells the queue that the task is complete? It is the worker's acknowledgment, sent after the work is finished. This is a synthetic example of the mechanism."
+}
