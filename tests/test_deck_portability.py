@@ -137,3 +137,48 @@ def test_wheel_isolated_core_and_cli(tmp_path, project):
     result = subprocess.run([str(python), '-I', '-c', script], cwd=home, env=env, text=True, capture_output=True)
     assert result.returncode == 0, result.stderr
     assert 'installed shell ok' in result.stdout
+
+
+@pytest.fixture
+def named_override(tmp_path):
+    picture = '<svg viewBox="0 0 100 50" aria-label="ready"><rect width="20"/><text>ready</text></svg>'
+    html = '<p>Sentence before.</p>' + picture + '<audio src="data:audio/mpeg;base64,YmVmb3Jl"></audio>'
+    clip = tmp_path / 'replacement.mp3'
+    clip.write_bytes(b'after')
+    change = dict(html_old='Sentence before.', html_new='Sentence after.', svg_swaps=[
+        ('aria-label="ready"', 'aria-label="ready when checked"'),
+        ('width="20"', 'width="60"'),
+        ('<text>ready</text>', '<text>ready when checked</text>')])
+    return html, picture, clip, change
+
+
+def test_named_override_changes_only_declared_svg_and_clip(named_override):
+    from narrated_explainer.code_review import hl_slides
+    html, picture, clip, change = named_override
+    expected = picture
+    for old, new in change['svg_swaps']:
+        expected = expected.replace(old, new)
+    result = hl_slides.override(html, change, clip)
+    assert hl_slides.svgs(result) == [expected], 'named SVG fragments must be applied'
+    assert '<p>Sentence after.</p>' in result
+    assert hl_slides.audio_uris(result) == ['data:audio/mpeg;base64,YWZ0ZXI=']
+
+
+@pytest.mark.parametrize('old', ['absent', 'ready', '<p>'])
+def test_named_override_requires_exact_svg_fragment_once(named_override, old):
+    from narrated_explainer.code_review import hl_slides
+    html, _picture, clip, change = named_override
+    change['svg_swaps'] = [(old, 'replacement')]
+    with pytest.raises(AssertionError):
+        hl_slides.override(html, change, clip)
+
+
+def test_named_override_outline_replacements_are_explicit():
+    from narrated_explainer.code_review import hl_slides
+    apply = getattr(hl_slides, 'override_outline', None)
+    assert callable(apply), 'named outline replacements must be supported'
+    assert apply('Picture: before. Other.', {42: dict(outline_old='before', outline_new='after')}) == 'Picture: after. Other.'
+    assert apply('Unchanged.', {7: dict(html_old='old', html_new='new')}) == 'Unchanged.'
+    for text in ['absent', 'before before']:
+        with pytest.raises(AssertionError):
+            apply(text, {42: dict(outline_old='before', outline_new='after')})

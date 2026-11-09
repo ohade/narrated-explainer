@@ -7,8 +7,9 @@ that deck's deck.html as it is, then:
   - its button row becomes the shared control row (one set of controls for the whole deck);
   - id / data-slide get the deck number, class "hl" scopes its own look, data-hl keeps its source number.
 Pictures (inline SVG), text, motion markup and the audio data URI stay byte for byte (asserted).
-Named overrides (content.HL_OVERRIDE) replace exactly one sentence and one clip of one slide; the
-pictures stay asserted unchanged, so a picture that must change needs its own named scene instead.
+Named overrides (content.HL_OVERRIDE) replace exactly one sentence and one clip of one slide.
+Optional svg_swaps declare exact picture changes; every other picture byte stays asserted unchanged.
+Project builders can apply the matching outline_old/new entries through override_outline.
 """
 import base64
 import os
@@ -59,10 +60,29 @@ def audio_uris(html):
     return re.findall(r'data:audio/mpeg;base64,[A-Za-z0-9+/=]+', html)
 
 
+def swap_svg(html, override):
+    """Apply only explicitly named, unique fragments inside the picture."""
+    for old, new in override.get('svg_swaps', []):
+        assert html.count(old) == 1, 'picture fragment not found once'
+        assert ''.join(svgs(html)).count(old) == 1, 'fragment is not inside the picture'
+        html = html.replace(old, new)
+    return html
+
+
+def override_outline(text, overrides):
+    """Return the authored outline with each declared exact replacement applied."""
+    for override in overrides.values():
+        if 'outline_old' in override:
+            assert text.count(override['outline_old']) == 1, 'outline fragment not found once'
+            text = text.replace(override['outline_old'], override['outline_new'])
+    return text
+
+
 def override(html, o, mp3_path):
     """One named override: swap the one sentence and the clip of that slide only."""
     assert html.count(o['html_old']) == 1, 'override sentence not found once'
     html = html.replace(o['html_old'], o['html_new'])
+    html = swap_svg(html, o)
     uris = audio_uris(html)
     assert len(uris) == 1, uris
     return html.replace(uris[0], 'data:audio/mpeg;base64,' + base64.b64encode(open(mp3_path, 'rb').read()).decode())
@@ -78,6 +98,7 @@ def all_slides(pr_dir, content, order):
         assert audio_uris(html) == audio_uris(sec), 'audio changed on HL slide %d' % n
         if n in content.HL_OVERRIDE:  # only the named slides; the checks above ran first on the unchanged body
             html = override(html, content.HL_OVERRIDE[n], os.path.join(pr_dir, 'audio', 'slide-%d.mp3' % num))
-            assert svgs(html) == svgs(sec), 'picture changed on overridden HL slide %d' % n
+            expected = svgs(swap_svg(sec, content.HL_OVERRIDE[n]))
+            assert svgs(html) == expected, 'picture differs from the named swaps on HL slide %d' % n
         out[n] = html
     return out
