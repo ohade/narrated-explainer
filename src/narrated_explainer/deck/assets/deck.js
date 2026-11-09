@@ -18,17 +18,8 @@
   var shownK = slides.map(function () { return -2; });
   var fadesBy = slides.map(function () { return null; });
 
-  /* ---------- high-level slides: their own SVG motion, played when the slide arrives (high-level deck) ---------- */
+  /* ---------- high-level slides: keep legacy SVG animation still ---------- */
 /*@JS_MOTION@*/
-  function playMotion(slide) {
-    if (reduce || allMode || !slide || !slide.classList.contains('hl')) return;
-    slide.classList.remove('play');
-    void slide.offsetWidth;
-    slide.classList.add('play');
-    [].forEach.call(slide.querySelectorAll('animateMotion'), function (a) {
-      try { a.beginElement(); } catch (ignored) { /* SMIL unavailable: the picture stays at rest */ }
-    });
-  }
 
   /* ---------- code stops: tree and code panel end just above the slide controls (measured, never a smaller font) ---------- */
   function fitCode(i) {
@@ -64,15 +55,10 @@
   function cueList(i) { return CUES[String(i + 1)] || null; }
   function cueMap(i) { return MAP[String(i + 1)] || {}; }
   function playing(a) { return !!a && !a.paused && !a.ended; }
-  /* The active cue is derived from the media clock only: the last cue at or before currentTime, or none. */
-  function cueIndexAt(list, t) {
-    for (var k = list.length - 1; k >= 0; k--) if (list[k].t <= t) return k;
-    return -1;
-  }
   function update(i, force) {
     var list = cueList(i), a = audios[i];
     if (!list || !a) return;
-    var k = cueIndexAt(list, a.currentTime || 0);
+    var k = DeckAudioClock.indexAt(list, a.currentTime || 0);
     if (force || k !== shownK[i]) { shownK[i] = k; render(i, k); }
     syncFades(i);
   }
@@ -341,7 +327,14 @@
     if (!list || !a) return;
     a.pause();
     var k = Math.max(-1, Math.min(list.length - 1, shownK[i] + d));
-    try { a.currentTime = k < 0 ? 0 : list[k].t; } catch (ignored) { /* not seekable yet */ }
+    var time = 0;
+    if (k >= 0) {
+      /* Encoded-media seeks can round just below a word boundary. Land inside
+         this cue, never across the next one; update still reads the audio clock. */
+      var gap = k + 1 < list.length ? list[k + 1].t - list[k].t : 0.002;
+      time = list[k].t + Math.min(0.001, gap / 2);
+    }
+    try { a.currentTime = time; } catch (ignored) { /* not seekable yet */ }
     update(i, true);
   }
   narrBtn.addEventListener('click', function () {
@@ -361,7 +354,7 @@
     if (b.classList.contains('pp')) {
       if (playing(a)) a.pause(); else playFrom(i, a.ended ? 0 : null);
     } else if (b.classList.contains('replay')) {
-      playMotion(slides[i]);
+      DeckAudioClock.freezeSVG(slides[i]);
       playFrom(i, 0);
       update(i, true);
     } else {
@@ -407,7 +400,7 @@
     if (!allMode) {
       if (history.replaceState) history.replaceState(null, '', '#slide-' + (n + 1));
       if (!fromHash) window.scrollTo(0, 0);
-      playMotion(slides[n]);
+      DeckAudioClock.freezeSVG(slides[n]);
       if (loaded && !silent && narrOn) playFrom(n, 0);
     }
   }

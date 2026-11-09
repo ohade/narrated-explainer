@@ -46,3 +46,8 @@ bdi.tech.id { font-family: var(--font-num); font-size: .9em; background: var(--s
   .progress i { transition: none; }
 }
 </style>
+
+/* Cue emphasis keeps original fills opaque: dimming made real labels 1.96:1
+   on 2026-11-09. Only the current target gains an outline and shadow. */
+.slide.hl[data-cue-now]:not([data-cue-now=""]) [data-cue].cue-on { filter: drop-shadow(0 0 3px var(--info-fg)); }
+.slide.hl svg :is(rect, circle, ellipse, path, polygon, polyline, line)[data-cue].cue-on { stroke: var(--ink); stroke-width: 4px; }

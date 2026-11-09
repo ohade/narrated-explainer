@@ -59,7 +59,8 @@ def build_css():
 
 
 def build_js():
-    return '<script>\n' + asset('deck.js').replace('/*@JS_MOTION@*/\n', asset('motion.js')) + '\n</script>\n</body>\n</html>\n'
+    clock = files('narrated_explainer.deck').joinpath('audio_clock.js').read_text(encoding='utf-8')
+    return '<script>\n' + clock + asset('deck.js').replace('/*@JS_MOTION@*/\n', asset('motion.js')) + '\n</script>\n</body>\n</html>\n'
 
 
 def ctl_row(has_cues=True, replay=True):

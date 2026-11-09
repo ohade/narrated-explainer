@@ -53,7 +53,7 @@ def resolve(narration, spec, timings, only=()):
             raise CueError("slide %s: word timings do not match narration.json" % slide)
         spoken_idx = [i for i, w in enumerate(spoken) if w]
         positions = locate(narration[slide], cues)
-        out[slide] = [{"id": cid, "word": word, "t": round(words[spoken_idx[p]][1], 3)}
+        out[slide] = [{"id": cid, "word": norm(word), "t": round(words[spoken_idx[p]][1], 3)}
                       for (cid, word, _), p in zip(cues, positions)]
     return out
 
@@ -61,6 +61,8 @@ def resolve(narration, spec, timings, only=()):
 def cue_spec(content, order):
     spec = {str(order.code_num(content.OVERVIEW["slide"])): list(content.OVERVIEW["cues"])}
     spec.update({str(order.code_num(st["slide"])): [(c, w, o) for c, w, o, _ in st["cues"]] for st in content.STOPS})
+    spec.update({str(order.num[('hl', n)]): list(data['cues'])
+                 for n, data in getattr(content, 'HL', {}).items() if data.get('cues')})
     return spec
 
 

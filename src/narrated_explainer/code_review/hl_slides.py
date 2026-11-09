@@ -21,8 +21,8 @@ HE_EL = re.compile(r'<(p|h1|h2|h3|span|ul|li|div|summary)\b[^>]*\bdata-lang="he"
 BTNROW = re.compile(r'<div class="btnrow">.*?</div>', re.S)
 
 
-def ctl_row(replay):
-    return shell.ctl_row(has_cues=False, replay=replay)
+def ctl_row(replay, has_cues=False):
+    return shell.ctl_row(has_cues=has_cues, replay=replay)
 
 
 def source_sections(hl_deck, numbers):
@@ -40,13 +40,13 @@ def english(sec):
     return sec.replace(' data-lang="en"', '')
 
 
-def slide(n, sec, num, chapter):
+def slide(n, sec, num, chapter, has_cues=False):
     head = re.match(r'<section class="slide( on)?" id="slide-%d" data-slide="%d" data-chapter="(\d)">' % (n, n), sec)
     assert head and int(head.group(2)) == chapter, n
     body = english(sec[head.end():])
     rows = BTNROW.findall(body)
     assert len(rows) == 1, (n, len(rows))
-    body = body.replace(rows[0], ctl_row('replay' in rows[0]))
+    body = body.replace(rows[0], ctl_row('replay' in rows[0], has_cues))
     return ('<!-- ===================== Slide %d: high-level slide %d ===================== -->\n'
             '<section class="slide hl%s" id="slide-%d" data-slide="%d" data-chapter="%s" data-hl="%d">%s\n') % (
         num, n, head.group(1) or '', num, num, head.group(2), n, body)
@@ -58,6 +58,24 @@ def svgs(html):
 
 def audio_uris(html):
     return re.findall(r'data:audio/mpeg;base64,[A-Za-z0-9+/=]+', html)
+
+
+def bind_cues(html, cues, targets):
+    """Bind authored cue IDs to unique picture tags without changing content."""
+    ids = [cue[0] for cue in cues]
+    assert len(ids) == len(set(ids)), 'duplicate high-level cue ID'
+    assert set(ids) == set(targets), 'high-level cues and targets differ'
+    for cue_id in ids:
+        assert re.fullmatch(r'[A-Za-z0-9_-]+', cue_id), 'invalid high-level cue ID'
+        fragment = targets[cue_id]
+        assert re.fullmatch(r'<(?:g|rect|circle|ellipse|path|polygon|polyline|line|text)\b[^<>]*>', fragment), 'target must be one picture tag'
+        assert 'data-cue=' not in fragment, 'picture target already has a cue'
+        assert html.count(fragment) == 1, 'picture target not found once'
+        assert ''.join(svgs(html)).count(fragment) == 1, 'cue target is not inside the picture'
+        end = '/>' if fragment.endswith('/>') else '>'
+        tagged = fragment[:-len(end)] + ' data-cue="' + cue_id + '"' + end
+        html = html.replace(fragment, tagged, 1)
+    return html
 
 
 def swap_svg(html, override):
@@ -93,12 +111,15 @@ def all_slides(pr_dir, content, order):
     out = {}
     for n, sec in src.items():
         num = order.num[('hl', n)]
-        html = slide(n, sec, num, content.HL[n]['chapter'])
+        data = content.HL[n]
+        html = slide(n, sec, num, data['chapter'], has_cues=bool(data.get('cues')))
         assert svgs(html) == svgs(sec), 'picture changed on HL slide %d' % n
         assert audio_uris(html) == audio_uris(sec), 'audio changed on HL slide %d' % n
         if n in content.HL_OVERRIDE:  # only the named slides; the checks above ran first on the unchanged body
             html = override(html, content.HL_OVERRIDE[n], os.path.join(pr_dir, 'audio', 'slide-%d.mp3' % num))
             expected = svgs(swap_svg(sec, content.HL_OVERRIDE[n]))
             assert svgs(html) == expected, 'picture differs from the named swaps on HL slide %d' % n
+        if data.get('cues'):
+            html = bind_cues(html, data['cues'], data['targets'])
         out[n] = html
     return out

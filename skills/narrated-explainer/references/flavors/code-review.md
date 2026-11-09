@@ -51,6 +51,15 @@ stages follow audio time, including pause, seek, replay and navigation. Do not g
 Changing a semantic claim also changes a picture that expresses that claim. Declare reused clip
 hashes and preserve their bytes; name re-recorded clips explicitly.
 
+For a reused high-level scene, put ordered `(id, word, occurrence)` tuples in its `HL` entry's
+`cues` list. Its `targets` map uses the same IDs and the exact, unique opening SVG tag to mark.
+For example, `cues=[('dispatch', 'dispatch', 1)]` can name
+`targets={'dispatch': '<rect x="20" y="30" width="120" height="60">'}` from the source picture.
+Each target must occur once inside that picture. The adapter adds only `data-cue`; it keeps the
+original geometry, labels and clip. Run `review cues` to resolve the named words, then rebuild.
+Scenes without authored cues remain static. Legacy SVG delays do not supply missing word cues.
+The cue buttons keep narration paused, and reduced motion shows the same selected stage.
+
 ## Project and commands
 
 Keep `review.json`, frozen English `outline.md`, authored `content.py`, `cues.json` and `audio/`
