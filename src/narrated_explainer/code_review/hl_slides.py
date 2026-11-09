@@ -12,6 +12,7 @@ Optional svg_swaps declare exact picture changes; every other picture byte stays
 Project builders can apply the matching outline_old/new entries through override_outline.
 """
 import base64
+from html.parser import HTMLParser
 import os
 import re
 
@@ -56,8 +57,26 @@ def svgs(html):
     return re.findall(r'<svg viewBox=.*?</svg>', html, re.S)
 
 
-def audio_uris(html):
-    return re.findall(r'data:audio/mpeg;base64,[A-Za-z0-9+/=]+', html)
+class _AudioSources(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.sources = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == 'audio':
+            self.sources.append(next((value for name,value in attrs if name == 'src'),None))
+
+
+def audio_sources(markup):
+    parser = _AudioSources()
+    parser.feed(markup)
+    parser.close()
+    return parser.sources
+
+
+def audio_uris(markup):
+    return [uri for uri in audio_sources(markup) if isinstance(uri,str)
+            and re.fullmatch(r'data:audio/mpeg;base64,[A-Za-z0-9+/=]+',uri)]
 
 
 def bind_cues(html, cues, targets):
@@ -111,15 +130,18 @@ def all_slides(pr_dir, content, order):
     out = {}
     for n, sec in src.items():
         num = order.num[('hl', n)]
+        mp3_path = os.path.join(pr_dir, 'audio', 'slide-%d.mp3' % num)
         data = content.HL[n]
         html = slide(n, sec, num, data['chapter'], has_cues=bool(data.get('cues')))
         assert svgs(html) == svgs(sec), 'picture changed on HL slide %d' % n
         assert audio_uris(html) == audio_uris(sec), 'audio changed on HL slide %d' % n
         if n in content.HL_OVERRIDE:  # only the named slides; the checks above ran first on the unchanged body
-            html = override(html, content.HL_OVERRIDE[n], os.path.join(pr_dir, 'audio', 'slide-%d.mp3' % num))
+            html = override(html, content.HL_OVERRIDE[n], mp3_path)
             expected = svgs(swap_svg(sec, content.HL_OVERRIDE[n]))
             assert svgs(html) == expected, 'picture differs from the named swaps on HL slide %d' % n
         if data.get('cues'):
             html = bind_cues(html, data['cues'], data['targets'])
+        expected_audio = 'data:audio/mpeg;base64,' + base64.b64encode(open(mp3_path, 'rb').read()).decode()
+        assert audio_sources(html) == [expected_audio], 'high-level audio src must match its numbered clip'
         out[n] = html
     return out

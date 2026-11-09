@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a by-commit code-review deck from a per-PR folder.
+"""Build a by-commit or whole-PR code-review deck from a per-PR folder.
 
 Usage: python3 build.py <pr-dir>
 Reads  <pr-dir>/review.json (pinned refs), content.py (scenes, stops, narration, cue anchors), cues.json,
@@ -30,14 +30,19 @@ def build(pr_dir):
     pr_dir = os.path.abspath(pr_dir)
     review, content, order = loader.load_all(pr_dir)
     pin = source.Pinned(review)
-    for st in content.STOPS:
-        assert pin.full(st['sha']) in pin.commits, 'stop %s names a commit outside the frozen list' % st['slide']
+    if order.mode == 'by-commit':
+        for st in content.STOPS:
+            assert pin.full(st['sha']) in pin.commits, 'stop %s names a commit outside the frozen list' % st['slide']
     assert [pin.full(c[1]) for c in content.COMMITS] == pin.commits, 'content COMMITS differ from review.json commits'
-    source.extract(pin, content.STOPS, pr_dir)
+    source.extract(pin, content.STOPS, pr_dir, whole_pr=order.mode == 'whole-pr')
     tree = source.write_tree_data(pin, [c[1] for c in content.COMMITS], pr_dir)
     json.dump(narration(content, order), open(os.path.join(pr_dir, 'narration.json'), 'w'), indent=1, ensure_ascii=False)
     hls = hl_slides.all_slides(pr_dir, content, order) if content.HL else {}
-    deck = render.Deck(pr_dir, content, order, tree)
+    if order.mode == 'whole-pr':
+        from .whole_pr import WholePRDeck
+        deck = WholePRDeck(pr_dir, content, order, tree)
+    else:
+        deck = render.Deck(pr_dir, content, order, tree)
     page = deck.page(hls)
     open(os.path.join(pr_dir, 'deck.html'), 'w', encoding='utf-8').write(page)
     print('written deck.html', len(page), 'slides', order.total)

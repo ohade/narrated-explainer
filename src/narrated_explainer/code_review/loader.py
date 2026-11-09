@@ -13,16 +13,19 @@ def load_content(pr_dir):
     return mod
 
 
-def make_order(content):
-    return Order(content.HL, content.STOPS, len(content.COMMITS), legend=True)
+def make_order(content, mode='by-commit'):
+    return Order(content.HL, content.STOPS, len(content.COMMITS), legend=True,
+                 mode=mode, flow=getattr(content, 'FLOW', None))
 
 
 def load(pr_dir):
     review = source.load_review(pr_dir)
-    if read_review_mode(review) == 'whole-pr':
-        raise ValueError('whole-pr review mode is not supported yet')
+    mode = read_review_mode(review)
     content = load_content(pr_dir)
-    return content, make_order(content)
+    order = make_order(content, mode)
+    if mode == 'whole-pr':
+        source.validate_whole_pr_stops(source.Pinned(review), content.STOPS)
+    return content, order
 
 
 def load_all(pr_dir):

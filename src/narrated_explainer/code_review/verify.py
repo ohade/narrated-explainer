@@ -10,6 +10,8 @@ Library (each returns a list of problem strings; [] means the check holds):
 CLI: verify.py <pr-dir>   runs all of them on <pr-dir>/deck.html; exit 1 on any failure.
 Playback (pause, seek, replay, navigation, reduced motion) is checked in a browser by cue-check.mjs.
 """
+import base64
+import binascii
 import hashlib
 import html
 import json
@@ -19,7 +21,7 @@ import subprocess
 import sys
 
 from . import cues as cue_lib
-from . import loader, source
+from . import hl_slides, loader, source
 
 
 def _git_lines(repo, ref, path):
@@ -135,6 +137,60 @@ def check_tree(rows, pr_files, commit_files):
     return problems
 
 
+def check_pr_tree(rows, pr_files):
+    """A whole-PR tree has one net badge per path and no commit emphasis."""
+    problems = []
+    if len(rows) != len(pr_files) or {row['path'] for row in rows} != set(pr_files):
+        problems.append('whole-pr tree paths differ from the pinned comparison')
+    words = {'M':'modified','A':'added','D':'deleted'}
+    for row in rows:
+        status = pr_files.get(row['path'])
+        if row['row_class'] != 'ft-pr':
+            problems.append('whole-pr tree contains commit emphasis')
+        if status and (row['badge'] != status or row['badge_class'] != status.lower()
+                       or row['label'] != words[status]+' in the PR'):
+            problems.append('whole-pr net badge differs for '+row['path'])
+    return problems
+
+
+def check_whole_pr_order(slides, sequence, order):
+    problems = []
+    if sequence != order.items:
+        problems.append('whole-pr slide sequence differs from the authored flow')
+    if [slide['num'] for slide in slides] != list(range(1,order.total+1)):
+        problems.append('whole-pr slide numbers differ from the authored flow')
+    if any(slide['commit'] for slide in slides):
+        problems.append('whole-pr order must not carry commit emphasis')
+    return problems
+
+
+def check_whole_pr_stop(attrs, body, stop, order, number):
+    problems = []
+    identity = re.search(r'data-stop="([^"]+)"',attrs)
+    if not identity or html.unescape(identity.group(1)) != stop['id'] or number != order.stop_num(stop['id']):
+        problems.append('stable stop identity differs from authored flow')
+    if stop.get('historical') and stop['historical_label'] not in _text(body):
+        problems.append('historical source label is missing')
+    for link in stop.get('links',[]):
+        target = 'data-stop-link="%s" data-goto="%d"' % (html.escape(link),order.stop_num(link))
+        if target not in body:
+            problems.append('stable flow link differs from its numbered target')
+    return problems
+
+
+def check_whole_pr_tree(body, rows, pr_files, pin, stop, panel):
+    problems = check_pr_tree(rows,pr_files)
+    if '<p class="ft-sub">PR <code>%s..%s</code></p>' % (pin.base[:8],pin.head[:8]) not in body:
+        problems.append('whole-pr tree comparison differs from pinned range')
+    if panel not in pr_files:
+        label = 'Historical context' if stop.get('historical') else 'Final-head context'
+        context = 'class="ft-row ft-file ft-context" data-path="%s" data-context-ref="%s">%s' % (
+            html.escape(panel),html.escape(stop['sha']),label)
+        if context not in body or (not stop.get('historical') and pin.full(stop['sha']) != pin.head):
+            problems.append('panel outside net PR files lacks its pinned source context')
+    return problems
+
+
 def _sha(path):
     return hashlib.sha256(open(path, 'rb').read()).hexdigest()
 
@@ -165,10 +221,30 @@ def check_clips(clips, root):
     return problems
 
 
+def check_embedded_clips(sections, clips):
+    """Every rendered slide must contain its one declared numbered MP3."""
+    problems = []
+    for _,number,_,_,body in sections:
+        clip = clips.get(int(number))
+        sources = hl_slides.audio_sources(body)
+        prefix = 'data:audio/mpeg;base64,'
+        if not clip or len(sources) != 1 or not isinstance(sources[0],str) or not sources[0].startswith(prefix):
+            problems.append('slide %s: expected one embedded audio clip and its declaration' % number)
+            continue
+        try:
+            encoded = base64.b64decode(sources[0][len(prefix):],validate=True)
+        except (ValueError,binascii.Error):
+            problems.append('slide %s: embedded audio is invalid base64' % number)
+            continue
+        if hashlib.sha256(encoded).hexdigest() != clip['sha256']:
+            problems.append('slide %s: embedded audio differs from its declared numbered clip' % number)
+    return problems
+
+
 # ---------------------------------------------------------------- deck.html reading and the CLI
 SECTION = re.compile(r'<section class="slide ([a-z ]+?)(?: on)?" id="slide-(\d+)" data-slide="\d+" data-chapter="(\d)"([^>]*)>(.*?)</section>', re.S)
 ROW = re.compile(r'<div class="ln[^"]*" data-line="(\d+)"><span class="gut">(\d+)</span><span class="src"[^>]*>(.*?)</span></div>', re.S)
-TREE_ROW = re.compile(r'<li class="ft-row ft-file (ft-on|ft-dim)[^"]*" style="--lv:\d+" data-path="([^"]+)" data-badge="(\w)" title="[^"]+"><span class="ft-b b-(\w)">.*?<span class="sr">([^<]+)</span>', re.S)
+TREE_ROW = re.compile(r'<li class="ft-row ft-file (ft-on|ft-dim|ft-pr)[^"]*" style="--lv:\d+" data-path="([^"]+)" data-badge="(\w)" title="[^"]+"><span class="ft-b b-(\w)">.*?<span class="sr">([^<]+)</span>', re.S)
 
 
 def _text(markup):
@@ -228,7 +304,7 @@ def run(pr_dir):
             n = int(re.search(r'data-code="(\d+)"', attrs).group(1))
             slides.append(dict(num=int(num), kind='code', commit=int(re.search(r'data-commit="(\d+)"', attrs).group(1))))
             seq.append(('cs', n))
-    probs = check_order(slides)
+    probs = check_whole_pr_order(slides,seq,order) if order.mode == 'whole-pr' else check_order(slides)
     if seq != order.items:
         probs.append('slide sequence differs from the by-commit order of content.py')
     report('order', probs, '%d slides' % len(slides))
@@ -239,6 +315,8 @@ def run(pr_dir):
         if 'cs' not in cls.split() or 'lgs' in cls.split():
             continue
         st = by_stop[int(re.search(r'data-code="(\d+)"', attrs).group(1))]
+        if order.mode == 'whole-pr':
+            probs += ['slide %s: %s' % (num,problem) for problem in check_whole_pr_stop(attrs,body,st,order,int(num))]
         path = html.unescape(re.search(r'<div class="codewrap" data-path="([^"]+)"', body).group(1))
         ref = re.search(r'aria-label="Source code, [^"]* at ([0-9a-f]{8})"', body).group(1)
         if path != st['path'] or ref != st['sha']:
@@ -278,16 +356,20 @@ def run(pr_dir):
     for cls, num, ch, attrs, body in secs:
         if 'cs' not in cls.split() or 'lgs' in cls.split():
             continue
-        sha = re.search(r'<p class="ft-sub">bold: in <code>([0-9a-f]{8})</code></p>', body).group(1)
         count = int(re.search(r'<p class="ft-h">Changed files <b>(\d+)</b></p>', body).group(1))
-        rows = [dict(path=html.unescape(p), bold=(c == 'ft-on'), badge=b, badge_class=bc, label=lab) for c, p, b, bc, lab in TREE_ROW.findall(body)]
-        commit_files = {p: s for s, p in pin.commit_name_status(sha)}
-        problems = check_tree(rows, pr_files, commit_files)
+        rows = [dict(path=html.unescape(p), bold=(c == 'ft-on'), row_class=c, badge=b, badge_class=bc, label=lab) for c, p, b, bc, lab in TREE_ROW.findall(body)]
+        panel = html.unescape(re.search(r'<div class="codewrap" data-path="([^"]+)"', body).group(1))
+        if order.mode == 'whole-pr':
+            st = by_stop[int(re.search(r'data-code="(\d+)"',attrs).group(1))]
+            problems = check_whole_pr_tree(body,rows,pr_files,pin,st,panel)
+        else:
+            sha = re.search(r'<p class="ft-sub">bold: in <code>([0-9a-f]{8})</code></p>', body).group(1)
+            commit_files = {p: s for s, p in pin.commit_name_status(sha)}
+            problems = check_tree(rows, pr_files, commit_files)
+            if panel not in {r['path'] for r in rows if r['bold']}:
+                problems.append('panel file %s is not a bold row' % panel)
         if count != len(pr_files):
             problems.append('header says %d files, the pinned range has %d' % (count, len(pr_files)))
-        panel = html.unescape(re.search(r'<div class="codewrap" data-path="([^"]+)"', body).group(1))
-        if panel not in {r['path'] for r in rows if r['bold']}:
-            problems.append('panel file %s is not a bold row' % panel)
         probs += ['slide %s: %s' % (num, p) for p in problems]
         trees += 1
     report('tree', probs, '%d trees against %s..%s (%d files)' % (trees, pin.base[:8], pin.head[:8], len(pr_files)))
@@ -315,6 +397,7 @@ def run(pr_dir):
     # clips
     clips = [dict(c, slide=str(m)) for m, c in sorted(content.CLIPS.items())]
     probs = check_clips(clips, pr_dir)
+    probs += check_embedded_clips(secs,content.CLIPS)
     if len(clips) != order.total:
         probs.append('%d clips declared for %d slides' % (len(clips), order.total))
     report('clips', probs, '%d clips (%d reused, %d re-recorded)' % (

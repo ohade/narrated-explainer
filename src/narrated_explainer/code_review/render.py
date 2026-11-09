@@ -59,6 +59,8 @@ def make_wrap(vocab):
 
 
 class Deck:
+    rail_label = 'Chapters, with the code stops of each commit'
+
     def __init__(self, pr_dir, content, order, tree):
         self.dir = os.path.abspath(pr_dir) + '/'
         self.c = content
@@ -233,7 +235,7 @@ class Deck:
         return 'Commit %d of %d · %s · %s%s' % (n, self.n_commits, sha, tm, part)
 
     # ------------------------------------------------------------ changed-files tree (Bitbucket layout)
-    def tree_html(self, sha):
+    def tree_html(self, sha, path=None):
         pr = self.tree['pr']
         mine = {p: s for s, p in self.tree['commits'][sha]}
         out = ['<nav class="ftree" aria-label="Changed files in PR %s. Bold: files commit %s touched.">' % (self.c.META['pr'], sha),
@@ -256,23 +258,29 @@ class Deck:
         return '\n'.join(out)
 
     # ------------------------------------------------------------ slides
+    def stop_metadata(self, st):
+        return dict(chapter=self.c.COMMIT_CH[st['commit']],
+                    attrs='data-commit="%d" data-code="%d"' % (st['commit'], st['slide']),
+                    added='added in '+st['sha'])
+
     def code_slide(self, st0):
         st = self.remapped(st0)
         n = self.o.num[('cs', st['slide'])]
         p, crumb0 = self.panel(st)
+        meta = self.stop_metadata(st)
         return '\n'.join([
             '<!-- ===================== Slide %d: code stop %d, %s ===================== -->' % (n, st['slide'], st['sha']),
-            '<section class="slide cs" id="slide-%d" data-slide="%d" data-chapter="%d" data-commit="%d" data-code="%d">' % (
-                n, n, self.c.COMMIT_CH[st['commit']], st['commit'], st['slide']),
+            '<section class="slide cs" id="slide-%d" data-slide="%d" data-chapter="%d" %s>' % (
+                n, n, meta['chapter'], meta['attrs']),
             '<audio preload="auto" src="data:audio/mpeg;base64,%s"></audio>' % self.b64(n),
             self.el('p', self.chap(st), 'chap'),
             self.el('h2', st['head']),
             '<div class="leadrow">\n<div class="leadtxt">%s</div>\n%s\n</div>' % (self.el('p', st['text']), ctl_row()),
             '<div class="codecols">',
-            self.tree_html(st['sha']),
+            self.tree_html(st['sha'], st['path']),
             '<div class="codemain">',
-            '<div class="crumbrow"><span class="crumbtxt">%s</span><span class="chip">%s</span><span class="addkey"><i aria-hidden="true">+</i> added in %s</span></div>' % (
-                esc(crumb0), st['sha'], st['sha']),
+            '<div class="crumbrow"><span class="crumbtxt">%s</span><span class="chip">%s</span><span class="addkey"><i aria-hidden="true">+</i> %s</span></div>' % (
+                esc(crumb0), st['sha'], meta['added']),
             p,
             '</div>',
             self.side(st),
@@ -365,6 +373,7 @@ class Deck:
             body.append(hl_slides[n] if kind == 'hl' else self.legend_slide() if kind == 'ov' else self.code_slide(self.by_slide[n]))
         return shell.page(self.c.META['title'], body, build_css(), build_js(),
                           head_comment=self.c.META['head_comment'], rail=self.rail(),
+                          rail_label=self.rail_label,
                           sources=self.c.META['sources'], cues=cues, cue_map=self.cuemap())
 
 

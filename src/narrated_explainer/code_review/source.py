@@ -40,18 +40,17 @@ class Pinned:
 
     def added_lines(self, ref, path):
         diff = self.git('show', '-U0', '--format=', self.full(ref), '--', path)
-        added, new = [], None
-        for ln in diff.split('\n'):
-            m = re.match(r'@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@', ln)
-            if m:
-                new = int(m.group(1))
-                continue
-            if new is None or ln.startswith('+++') or ln.startswith('---'):
-                continue
-            if ln.startswith('+'):
-                added.append(new)
-                new += 1
-        return added
+        return added_line_numbers(diff)
+
+    def range_added_lines(self, path):
+        paths = [path]
+        for row in self.git('diff', '--name-status', '--find-renames', self.base, self.head).splitlines():
+            fields = row.split('\t')
+            if fields[0].startswith('R') and fields[-1] == path:
+                paths = fields[1:]
+                break
+        # Both old and new paths keep Git's net rename identity and its hunks.
+        return added_line_numbers(self.git('diff', '-U0', '--find-renames', self.base, self.head, '--', *paths))
 
     def commit_name_status(self, ref):
         return name_status(self.git('show', '--name-status', '--format=', self.full(ref)))
@@ -64,13 +63,42 @@ def load_review(pr_dir):
     return json.load(open(os.path.join(pr_dir, 'review.json'), encoding='utf-8'))
 
 
+def added_line_numbers(diff):
+    added, new = [], None
+    for ln in diff.split('\n'):
+        m = re.match(r'@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@', ln)
+        if m:
+            new = int(m.group(1))
+            continue
+        if new is None or ln.startswith('+++') or ln.startswith('---'):
+            continue
+        if ln.startswith('+'):
+            added.append(new)
+            new += 1
+    return added
+
+
+def validate_whole_pr_stops(pin, stops):
+    """Final behavior uses the pinned head; historical exceptions are explicit."""
+    for stop in stops:
+        sha = pin.full(stop['sha'])
+        if stop.get('historical'):
+            if not stop.get('historical_label'):
+                raise ValueError('historical stop needs an explicit visible historical label')
+        elif sha != pin.head:
+            raise ValueError('whole-pr stop must use the pinned head')
+
+
 def name_status(text):
     rows = []
     for ln in text.split('\n'):
         if not ln.strip():
             continue
         parts = ln.split('\t')
-        rows.append([parts[0][0], parts[-1]])  # R/C rows: keep the new path
+        # The tree has M/A/D badges: a rename modifies the destination path;
+        # a copy adds it. Keep the same categories for commit and net views.
+        status = {'R':'M','C':'A'}.get(parts[0][0], parts[0][0])
+        rows.append([status, parts[-1]])
     return rows
 
 
@@ -93,14 +121,18 @@ def write_excerpt(pin, sha, path, ranges, out_dir, manifest):
     manifest.append((name, sha, path, ';'.join('%d-%d' % r for r in ranges)))
 
 
-def extract(pin, stops, pr_dir):
+def extract(pin, stops, pr_dir, *, whole_pr=False):
     code_dir, build_dir = os.path.join(pr_dir, 'code'), os.path.join(pr_dir, 'build')
     os.makedirs(code_dir, exist_ok=True)
     os.makedirs(build_dir, exist_ok=True)
     manifest, added, shas = [], {}, set()
     for st in stops:
         write_excerpt(pin, st['sha'], st['path'], st['ranges'], code_dir, manifest)
-        added['%s:%s' % (st['sha'], st['path'])] = pin.added_lines(st['sha'], st['path'])
+        if whole_pr:
+            marked = [] if st.get('historical') else pin.range_added_lines(st['path'])
+        else:
+            marked = pin.added_lines(st['sha'], st['path'])
+        added['%s:%s' % (st['sha'], st['path'])] = marked
         shas.add(st['sha'])
         for item in st.get('side', []):
             if item['kind'] == 'ba':

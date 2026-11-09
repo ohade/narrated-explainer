@@ -38,6 +38,18 @@ The tree shows net changed files, review-wide badges and the current file. It ha
 emphasis. Links and stop numbers derive from stable IDs. A reviewer's flow map is input only after
 it has been checked against source; no additional reviewer pipeline is required.
 
+In `content.py`, give every code stop an `id`, `section`, `chapter`, `role` and optional `links`
+to other stop IDs. Set `FLOW = ['entry', 'decision', 'write', 'tests']` using exactly the IDs
+in that project, once each. Existing numeric `slide` values remain source-data keys; displayed
+stop numbers and link destinations come from `FLOW`. Use the pinned head's short SHA for every
+ordinary stop. Historical exceptions set `historical=True` and a visible `historical_label`,
+and still name a ref pinned in `review.json`.
+
+Put the final-behavior high-level scenes at `where='intro'` in their authored insertion order.
+Only a scene declared `static=True`, such as a self-check, may use `where='outro'`. The code-mark
+legend sits between the behavior story and the code flow. Green source strips and tree badges
+describe the net base-to-head comparison.
+
 ## Pictures, code and cues
 
 Use actor zones and traveling tokens for behavior. Each code stop shows one file, one active target,
