@@ -1,0 +1,1 @@
+"""Offline deck delivery validation."""

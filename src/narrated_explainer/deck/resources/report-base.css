@@ -1,0 +1,217 @@
+/* =============================================================================
+   report-base.css — layout and component rules for the REPORT profile.
+   -----------------------------------------------------------------------------
+   Paste directly after report-tokens.css. Consumes tokens only: there is no
+   literal colour, size or spacing value below this line.
+
+   What each rule is for is stated where it is not obvious. A rule with no
+   stated reason is ordinary layout.
+   ========================================================================== */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--surface-page);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--t-body);
+  line-height: var(--t-body-lh);
+  text-rendering: optimizeLegibility;
+}
+
+/* Let prose use the available reading width. Contain wide tables. */
+.page { max-width: 84rem;
+        margin: 0 auto; padding: var(--s-6) var(--s-5) var(--s-8); }
+
+/* Paragraphs and headings align with the evidence, in either language. */
+h1, h2, h3, p, ul, ol, .meta, .callout, .card, .caption, blockquote {
+  max-width: none;
+  margin-inline: 0;
+}
+
+/* --- bilingual switching. Unchanged contract, restated so this sheet is
+       complete on its own. --------------------------------------------------- */
+:root[data-lang="en"] [data-lang="he"] { display: none !important; }
+:root[data-lang="he"] [data-lang="en"] { display: none !important; }
+
+/* --- language bar ------------------------------------------------------- */
+/* The bar is pinned LTR on purpose. A bar using flex-end inherits RTL from
+   documentElement.dir and jumps to the opposite side, reversing button order. */
+.langbar {
+  direction: ltr;
+  position: sticky; top: 0; z-index: 10;
+  display: flex; justify-content: flex-end; gap: var(--s-1);
+  padding: var(--s-2) 0; margin-bottom: var(--s-5);
+  background: var(--surface-page);
+  border-block-end: 1px solid var(--hairline);
+}
+.langbar button {
+  font: inherit; font-size: var(--t-meta); font-weight: 600;
+  padding: var(--s-1) var(--s-3);
+  cursor: pointer;
+  color: var(--ink-2);
+  background: var(--surface-page);
+  /* --edge, not --hairline: this is the boundary of a real control, so it
+     carries the 3:1 non-text requirement. The previous #e3e5ea measured
+     1.26:1 — the button edge was effectively invisible. */
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+}
+.langbar button[aria-pressed="true"] {
+  color: var(--surface-page);
+  background: var(--info-fg);
+  border-color: var(--info-fg);
+}
+:where(a, button, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--info-fg);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+/* --- headings and rhythm ------------------------------------------------- */
+h1 { font-size: var(--t-title); line-height: var(--t-title-lh);
+     margin-block: 0 var(--s-2); letter-spacing: -.01em; }
+/* A section boundary you can see without reading. The rule plus --section of
+   air is what tells the eye a new idea started; heading size alone does not. */
+h2 {
+  font-size: var(--t-head); line-height: var(--t-head-lh);
+  margin-block: var(--section) var(--s-3);
+  padding-block-start: var(--s-4);
+  border-block-start: 1px solid var(--hairline);
+  scroll-margin-block-start: var(--s-8);
+}
+h2:first-of-type { border-block-start: 0; padding-block-start: 0; margin-block-start: var(--s-6); }
+h3 { font-size: var(--t-sub); line-height: var(--t-sub-lh); margin-block: var(--s-5) var(--s-2); }
+
+/* Prose uses its container's full reading width. */
+p  { margin-block: var(--s-2); }
+li { margin-block: var(--s-2); }
+ul, ol { padding-inline-start: var(--s-5); }
+li + li { margin-block-start: var(--s-2); }
+
+.meta  { color: var(--ink-2); font-size: var(--t-meta); line-height: var(--t-meta-lh);
+         margin-block: 0 var(--s-5); }
+.small { color: var(--ink-2); font-size: var(--t-meta); line-height: var(--t-meta-lh); }
+
+/* --- identifiers -------------------------------------------------------- */
+/* Exact source form, never translated, never re-typeset. Isolated so an
+   identifier inside Hebrew prose does not flip. */
+.tech, code, kbd {
+  direction: ltr; unicode-bidi: isolate;
+  font-family: var(--font-num); font-size: .92em;
+  background: var(--surface-sunken);
+  padding: .08em .34em; border-radius: var(--r-sm);
+  white-space: nowrap;
+}
+pre, .ltr, [data-bilingual-shared] { direction: ltr; unicode-bidi: isolate; text-align: left; }
+/* The `code` rule above paints an inline pill: a sunken fill, side padding and a
+   rounded corner. Inside a <pre> the browser draws that fill once per line box, so a
+   multi-line block renders as a stack of grey bars. The <pre> supplies the surface;
+   the nested <code> must not supply a second one. */
+pre code { background: none; padding: 0; border-radius: 0; white-space: inherit; }
+
+/* --- tables ------------------------------------------------------------- */
+/* The wrapper scrolls, not the page. A report that scrolls sideways as a whole
+   loses the reader's place in the prose. `.scroller` is the name the compiler's
+   tables and diagrams use. */
+.tablewrap, .scroll-x, .scroller { overflow-x: auto; margin-block: var(--stack); }
+table { border-collapse: collapse; width: 100%; font-size: var(--t-meta); }
+th, td { border: 1px solid var(--hairline); padding: var(--s-2) var(--s-3);
+         text-align: start; vertical-align: top; }
+th { background: var(--surface-sunken); font-weight: 600; color: var(--ink); }
+/* Tabular figures for quantities you compare down a column. Never applied to
+   identifiers, dates or versions — those keep their source form. */
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums;
+                 font-family: var(--font-num); }
+
+/* --- callouts ----------------------------------------------------------- */
+/* Status is carried by the fill and the text colour together, not by a 3px
+   left border alone. The border stays as the second, non-colour cue. */
+.callout {
+  background: var(--surface-sunken);
+  border: 1px solid var(--hairline);
+  border-inline-start: 4px solid var(--ink-3);
+  border-radius: var(--r-md);
+  padding: var(--s-3) var(--s-4);
+  margin-block: var(--stack);
+}
+.callout > :first-child { margin-block-start: 0; }
+.callout > :last-child  { margin-block-end: 0; }
+.callout--ok   { background: var(--ok-bg);   border-inline-start-color: var(--ok-fg);   color: var(--ok-fg); }
+.callout--warn { background: var(--warn-bg); border-inline-start-color: var(--warn-fg); color: var(--warn-fg); }
+.callout--stop { background: var(--stop-bg); border-inline-start-color: var(--stop-fg); color: var(--stop-fg); }
+.callout--info { background: var(--info-bg); border-inline-start-color: var(--info-fg); color: var(--info-fg); }
+
+/* --- verdict pills ------------------------------------------------------ */
+/* Sentence case, not uppercase. Capitals remove the word-shape cue readers
+   rely on most, and these sit at 13px where that cue matters. */
+.pill {
+  display: inline-block;
+  font-size: var(--t-micro); line-height: var(--t-micro-lh); font-weight: 600;
+  padding: var(--s-1) var(--s-2); border-radius: 999px;
+  background: var(--surface-sunken); color: var(--ink-2);
+  border: 1px solid var(--hairline);
+}
+.pill--ok   { background: var(--ok-bg);   color: var(--ok-fg);   border-color: var(--ok-fg); }
+.pill--warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-fg); }
+.pill--stop { background: var(--stop-bg); color: var(--stop-fg); border-color: var(--stop-fg); }
+.pill--info { background: var(--info-bg); color: var(--info-fg); border-color: var(--info-fg); }
+
+/* --- cards -------------------------------------------------------------- */
+.card {
+  background: var(--surface-sunken);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+  padding: var(--s-4) var(--s-5);
+  margin-block: var(--stack);
+}
+.card > :first-child { margin-block-start: 0; }
+.card > :last-child  { margin-block-end: 0; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+         gap: var(--s-4); margin-block: var(--stack); }
+.cards .card { margin: 0; max-width: none; }
+
+/* --- disclosure --------------------------------------------------------- */
+/* Detail beyond the conclusion is collapsed, never hidden with opacity:0 —
+   an opacity reveal keeps the text in the page when JS or CSS fails. */
+details {
+  border: 1px solid var(--edge);
+  border-radius: var(--r-md);
+  padding: var(--s-2) var(--s-4);
+  margin-block: var(--stack);
+  background: var(--surface-page);
+}
+details[open] { padding-block-end: var(--s-4); }
+summary {
+  cursor: pointer; font-weight: 600; font-size: var(--t-meta);
+  color: var(--ink-2); padding: var(--s-2) 0;
+}
+summary:hover { color: var(--ink); }
+
+/* --- figures ------------------------------------------------------------ */
+.figure { margin-block: var(--s-5) var(--s-2); }
+.figure svg { width: 100%; height: auto; display: block; font-family: var(--font-ui); }
+.caption { font-size: var(--t-body); line-height: var(--t-body-lh);
+           margin-block: var(--s-3) 0; }
+
+hr { border: 0; border-block-start: 1px solid var(--hairline); margin: var(--section) 0; }
+a { color: var(--info-fg); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* A report gets printed. The sticky bar and the switcher are meaningless on
+   paper, and open disclosures must print. */
+@media print {
+  .langbar { display: none; }
+  .page { max-width: none; padding: 0; }
+  details { border: 0; padding: 0; }
+  details > summary { display: none; }
+  details:not([open]) > *:not(summary) { display: revert !important; }
+  h2 { break-after: avoid; }
+  table, .figure { break-inside: avoid; }
+}

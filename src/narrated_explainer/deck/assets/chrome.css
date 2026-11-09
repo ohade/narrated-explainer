@@ -1,0 +1,92 @@
+/* ================= deck chrome and slide mechanics ================= */
+.page { max-width: 96rem; padding-block-end: var(--s-5); }
+.deckhead { display: flex; flex-direction: column; gap: var(--s-2); margin-block-end: var(--s-4); }
+.rail { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-5); list-style: none; margin: 0; padding: 0; }
+.rail li { margin: 0; }
+.rail li:nth-child(1) { --c: var(--sb-plum); }
+.rail li:nth-child(2) { --c: var(--sb-sun); }
+.rail li:nth-child(3) { --c: var(--sb-teal); }
+.rail li:nth-child(4) { --c: var(--sb-coral); }
+.rail li:nth-child(5) { --c: var(--sb-sky); }
+.rail li:nth-child(6) { --c: var(--ink-2); }
+.rail button { font: inherit; font-size: 16px; line-height: 1.3; font-weight: 500; color: var(--ink-2);
+  background: none; border: 0; border-block-end: 4px solid var(--hairline); padding: var(--s-1) 0;
+  cursor: pointer; text-align: start; }
+.rail button[aria-current="step"] { font-weight: 800; color: var(--ink); border-block-end-color: var(--c); }
+.progress { height: 6px; background: var(--surface-sunken); border-radius: 3px; overflow: hidden; }
+.progress i { display: block; height: 100%; width: 0; background: var(--info-fg); transition: width .3s ease-out; }
+
+.slide { display: none; --c: var(--ink-2); }
+.slide.on, body.all .slide { display: block; }
+body.all .slide { padding-block: var(--s-6); border-block-end: 2px solid var(--hairline); }
+body:not(.all) .slide.on { min-height: calc(100vh - 17rem); }
+.slide[data-chapter="1"] { --c: var(--sb-plum); }
+.slide[data-chapter="2"] { --c: var(--sb-sun-ink); }
+.slide[data-chapter="3"] { --c: var(--sb-teal); }
+.slide[data-chapter="4"] { --c: var(--sb-coral); }
+.slide[data-chapter="5"] { --c: var(--sb-sky); }
+.slide[data-chapter="6"] { --c: var(--ink-2); }
+.slide .chap { font-size: 20px; font-weight: 700; color: var(--c); margin: 0 0 var(--s-2); }
+.slide h1, .slide h2 { font-size: clamp(28px, 3.3vw, 46px); line-height: 1.15; font-weight: 800;
+  margin: 0 0 var(--s-5); padding: 0; border: 0; text-wrap: balance; }
+.slide h3 { font-size: 28px; line-height: 1.2; margin: 0 0 var(--s-3); }
+.cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: var(--s-6); align-items: start; }
+.slide .txt p { font-size: 21px; line-height: 1.55; margin: 0 0 var(--s-4); }
+.slide .sub { font-size: 24px; line-height: 1.45; color: var(--ink-2); margin: 0 0 var(--s-4); }
+.slide .meta { font-size: 20px; color: var(--ink-2); }
+.picwrap { display: flex; flex-direction: column; gap: var(--s-2); align-items: stretch; min-width: 0; }
+.pic { border-radius: 14px; padding: var(--s-3); background: var(--surface-sunken); min-width: 0; }
+.pic svg { display: block; width: 100%; height: auto; }
+.replay, .btn { font: inherit; font-size: 17px; font-weight: 700; padding: var(--s-2) var(--s-5);
+  color: var(--ink); background: var(--surface-page); border: 1px solid var(--edge); border-radius: 999px; cursor: pointer; }
+.replay { align-self: flex-end; font-size: 16px; padding: var(--s-1) var(--s-4); }
+.btn.primary { color: var(--surface-page); background: var(--info-fg); border-color: var(--info-fg); }
+.btn[aria-pressed="true"] { color: var(--surface-page); background: var(--ink-2); border-color: var(--ink-2); }
+.btn:disabled { color: var(--ink-3); cursor: default; }
+.deckctl { position: sticky; bottom: 0; z-index: 9; display: flex; flex-wrap: wrap; align-items: center;
+  justify-content: space-between; gap: var(--s-3); padding: var(--s-3) 0; margin-block-start: var(--s-5);
+  background: var(--surface-page); border-block-start: 1px solid var(--hairline); }
+.deckctl .count { font-size: 18px; font-weight: 700; color: var(--ink-2); direction: ltr; unicode-bidi: isolate; }
+.deckctl .grp { display: flex; align-items: center; gap: var(--s-3); }
+.quizgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: var(--s-4); margin-block: var(--s-4); }
+.quiz { border: 1px solid var(--hairline); border-radius: 12px; padding: var(--s-4) var(--s-5); }
+.quiz .q { font-size: 21px; font-weight: 700; margin: 0 0 var(--s-2); }
+.quiz details { margin-block: var(--s-2) 0; }
+.quiz details p { font-size: 20px; margin: var(--s-2) 0 0; }
+.quiz summary { font-size: 17px; }
+.status { background: var(--surface-sunken); border-radius: 12px; padding: var(--s-4) var(--s-5); margin-block-start: var(--s-5); }
+.status li { font-size: 20px; line-height: 1.5; }
+.sources { display: none; }
+body.all .sources { display: block; }
+.sources ul { font-size: 17px; }
+@media (max-width: 900px) { .cols { grid-template-columns: 1fr; } }
+@media print {
+  .deckhead, .deckctl, .replay { display: none; }
+  .slide { display: block; break-after: page; }
+  .sources { display: block; }
+}
+
+.btnrow { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-3); align-self: flex-end; }
+.btnrow .btn.pp { font-size: 16px; padding: var(--s-1) var(--s-4); }
+.startrow { margin: var(--s-4) 0 var(--s-2); }
+.slide .note { font-size: 18px; color: var(--ink-2); margin: 0; }
+.slide audio { display: none; }
+
+/* ================= SVG label sizes (viewBox units) ================= */
+.svn { font: 600 16px var(--font-num); }
+.svl { font: 600 15px var(--font-ui); }
+.svq { font: 600 17px var(--font-ui); }
+
+/* ================= motion: runs on top of an at-rest picture ================= */
+.pulse, .pulse1, .pulsesm { transform-box: fill-box; transform-origin: center; }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+@keyframes pulsesm { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.045); } }
+@keyframes glow { 0%, 100% { stroke-width: var(--w0, 3px); } 50% { stroke-width: calc(var(--w0, 3px) + 7px); } }
+@keyframes flow { to { stroke-dashoffset: -22; } }
+@keyframes lit { 0%, 100% { fill: var(--sb-rail); } 50% { fill: var(--sb-sun); } }
+.slide.play .pulse { animation: pulse .9s ease-in-out var(--d, 0s) 3; }
+.slide.play .pulse1 { animation: pulse .9s ease-in-out var(--d, 0s) 1; }
+.slide.play .pulsesm { animation: pulsesm .9s ease-in-out var(--d, 0s) 3; }
+.slide.play .glow { animation: glow .9s ease-in-out var(--d, 0s) 3; }
+.slide.play .flow { animation: flow .8s linear var(--d, 0s) 4; }
+.slide.play .lit { animation: lit 1s ease-in-out var(--d, 0s) 2; }

@@ -1,0 +1,48 @@
+
+
+/* run strip, milestone card */
+.runstrip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s-2); list-style: none; padding: 0; margin: 0 0 var(--s-2); }
+.runstrip li { display: flex; align-items: center; gap: var(--s-2); margin: 0; padding: var(--s-2) var(--s-3); border: 2px solid var(--sb-rail); border-radius: 999px; background: var(--surface-page); color: var(--ink); font-size: 18px; font-weight: 600; line-height: 1.25; }
+.runstrip li b { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--surface-sunken); font-size: 18px; }
+.runstrip li.lit { background: var(--sb-sky); border-color: var(--sb-sky); color: var(--surface-page); }
+.runstrip li.lit b { background: var(--surface-page); color: var(--sb-sky); }
+.slide.play .runstrip li.lit { animation: pulse .9s ease-in-out 0s 1; }
+.slide .stepnote { font-size: 19px; font-weight: 700; color: var(--ink-2); margin: 0 0 var(--s-4); }
+.mcard { border: 2px solid var(--sb-sky); border-radius: 12px; padding: var(--s-3) var(--s-4); margin-block-start: var(--s-4); background: var(--surface-page); }
+.mcard .mhead { font-size: 20px; font-weight: 700; margin: 0 0 var(--s-1); color: var(--ink-2); direction: ltr; }
+.slide .txt .mcard p.mtitle { font-size: 21px; font-weight: 800; margin: 0 0 var(--s-2); }
+.slide .txt .mcard p.cont { font-size: 18px; font-weight: 700; color: var(--ink-2); margin: 0 0 var(--s-2); }
+.mcard ul.files { list-style: none; margin: 0; padding: 0; direction: ltr; text-align: left; }
+.mcard ul.files li { font-size: 17px; line-height: 1.5; margin: 0; overflow-wrap: anywhere; }
+.mcard .mmore { font-size: 17px; margin: var(--s-1) 0 0; }
+@media (max-width: 900px) { .runstrip { grid-template-columns: 1fr; } }
+
+/* identifiers and long tokens wrap but stay LTR-isolated */
+.slide bdi.tech, .slide code { white-space: normal; overflow-wrap: anywhere; }
+bdi.tech.id { font-family: var(--font-num); font-size: .9em; background: var(--surface-sunken); padding: .04em .28em; border-radius: var(--r-sm); }
+.slide .chap { margin-block: 0 var(--s-2); }
+/* SVG label sizes (viewBox units) */
+.svn { font: 600 16px var(--font-num); }
+/* ================= motion: runs on top of an at-rest picture ================= */
+.pulse1 { transform-box: fill-box; transform-origin: center; }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+@keyframes litr { from { fill: var(--from, var(--sb-rail)); } }
+@keyframes litt { from { fill: var(--ink); } }
+@keyframes lits { from { stroke: var(--hairline); } }
+@keyframes flow { to { stroke-dashoffset: -22; } }
+@keyframes untilk { 0%, 99.9% { visibility: visible; } 100% { visibility: hidden; } }
+@keyframes fromk { 0%, 99.9% { visibility: hidden; } 100% { visibility: visible; } }
+.until { visibility: hidden; }
+.slide.play .pulse1 { animation: pulse .9s ease-in-out var(--d, 0s) 1; }
+.slide.play .lit { animation: litr .6s ease-out var(--d, 0s) 1 backwards; }
+.slide.play .litt { animation: litt .6s ease-out var(--d, 0s) 1 backwards; }
+.slide.play .lits { animation: lits .6s ease-out var(--d, 0s) 1 backwards; }
+.slide.play .flow { animation: flow .8s linear var(--d, 0s) 4; }
+.slide.play .until { animation: untilk var(--d, 1s) linear 0s 1 forwards; }
+.slide.play .from { animation: fromk var(--d, 1s) linear 0s 1 both; }
+@media (prefers-reduced-motion: reduce) {
+  .replay { display: none !important; }
+  .slide *, .slide *::before, .slide *::after { animation: none !important; transition: none !important; }
+  .progress i { transition: none; }
+}
+</style>

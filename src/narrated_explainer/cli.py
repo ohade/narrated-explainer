@@ -54,6 +54,9 @@ def _flavor_parsers(commands) -> None:
     check = deck_actions.add_parser("check", help="Check the built deck")
     check.add_argument("directory", type=Path)
     check.add_argument("--html", default="deck.html")
+    check.add_argument("--profile", choices=("intermediate", "delivery"))
+    check.add_argument("--json", action="store_true")
+    check.add_argument("--chrome")
     review = commands.add_parser("review", help="Build or check a pinned code-review deck")
     review_actions = review.add_subparsers(dest="action", required=True)
     for action in ("build", "cues", "check"):
@@ -76,7 +79,14 @@ def _run_flavor(args) -> int:
             return main([directory, "--voice", args.voice, "--kokoro", args.kokoro,
                          "--speed", str(args.speed)])
         from .deck.checks.deck import main
-        return main([directory, "--html", args.html])
+        argv = [directory, "--html", args.html]
+        if args.profile is not None:
+            argv.extend(["--profile", args.profile])
+        if args.json:
+            argv.append("--json")
+        if args.chrome is not None:
+            argv.extend(["--chrome", args.chrome])
+        return main(argv)
     if args.command == "review":
         if args.action == "build":
             from .code_review.build import build

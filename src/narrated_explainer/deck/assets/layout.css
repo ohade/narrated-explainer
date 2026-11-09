@@ -1,0 +1,63 @@
+
+/* ================= combined deck: rail with code stops ================= */
+.rail.rail2 { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-2) var(--s-5); }
+.rail2 > li { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin: 0; }
+.rail2 .rstops { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.rail2 .rlab { font-size: 15px; color: var(--ink-2); }
+.rail2 .rc { display: inline-flex; align-items: center; gap: 3px; }
+.rail2 button.rcs { font-family: var(--font-num); font-size: 15px; font-weight: 700; line-height: 1; min-width: 28px; height: 26px; padding: 0 5px;
+  color: var(--ink); background: var(--surface-page); border: 1px solid var(--edge); border-radius: 6px; }
+.rail2 button.rcs[aria-current="page"] { color: var(--dr-fg); background: var(--dr-bg); border-color: var(--dr-bg); }
+
+/* ================= code stops: tree | code | review notes ================= */
+.slide.cs { --codeh: max(18rem, calc(100vh - 21.5rem)); }  /* deck.js fitCode() sets --codeh and --treeh to the room left above the controls */
+.slide.cs .codecols { grid-template-columns: 15.5rem minmax(0, 1fr) minmax(0, 20rem); gap: var(--s-4); }
+.slide.cs .codepanel { max-height: var(--codeh); }
+.ftree { min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; max-height: var(--treeh, var(--codeh)); padding: var(--s-2) 0 var(--s-1);
+  background: var(--dr-bg); color: var(--dr-fg); border: 1px solid var(--dr-sel); border-radius: var(--r-lg); }
+.ftree .ft-h { margin: 0 var(--s-3); font-size: 15px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--dr-muted); }
+.ftree .ft-h b { color: var(--dr-fg); margin-inline-start: 4px; }
+.ftree .ft-sub { margin: 2px var(--s-3) var(--s-2); font-size: 15px; color: var(--dr-muted); }
+.ftree .ft-sub code { font-family: var(--font-num); font-size: 15px; color: var(--dr-fg); background: var(--dr-sel); padding: 0 4px; border-radius: 3px; }
+.ft-scroll { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; scrollbar-color: var(--dr-sel) var(--dr-bg); }
+.ft-list { list-style: none; margin: 0; padding: 0; }
+.ft-row { display: flex; align-items: center; gap: 6px; height: 26px; margin: 0; padding-block: 0; padding-inline: calc(var(--lv, 0) * 14px + 9px) 8px;
+  font-family: var(--font-ui); font-size: 15px; line-height: 26px; white-space: nowrap; border-left: 3px solid transparent; }
+.ft-nm { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ft-ic { flex: none; width: 16px; height: 16px; fill: var(--dr-card-edge); }
+.ft-dir { color: var(--dr-muted); }
+.ft-row.ft-dim { color: var(--ft-dim); }
+.ft-file.ft-on { color: var(--dr-fg); font-weight: 700; }
+.ft-b { position: relative; flex: none; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 3px; color: var(--dr-bg); }
+.ft-b svg { width: 12px; height: 12px; fill: currentColor; }
+.ft-b.b-m { background: var(--dr-cyan); }
+.ft-b.b-a { background: var(--dr-green); }
+.ft-b.b-d { background: var(--dr-red); }
+.ft-dim .ft-b { opacity: .45; }
+.ft-file.ft-cur { background: var(--dr-sel); border-left-color: var(--dr-purple); color: var(--dr-fg); }
+/* narrower review column than the code deck: a long value wraps instead of squeezing the key to one letter per line */
+.slide.cs .sd-vals li { grid-template-columns: 1.4em minmax(6em, 1fr) minmax(0, max-content); }
+.slide.cs .sd-vals .v { min-width: 0; overflow-wrap: anywhere; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 1279px) {
+  .slide.cs .codecols { grid-template-columns: 15.5rem minmax(0, 1fr); }
+  .slide.cs .ftree { grid-column: 1; grid-row: 1; }
+  .slide.cs .codemain { grid-column: 2; grid-row: 1 / span 2; }
+  .slide.cs .side { grid-column: 1; grid-row: 2; }
+  .slide.cs .ftree { max-height: calc(var(--treeh, var(--codeh)) * .55); }
+}
+@media (max-width: 900px) {
+  .slide.cs .codecols { grid-template-columns: minmax(0, 1fr); }
+  .slide.cs .ftree, .slide.cs .codemain, .slide.cs .side { grid-column: 1; grid-row: auto; }
+  .slide.cs .ftree { max-height: 20rem; }
+}
+
+/* ================= legend slide ================= */
+.slide.lgs .ovgrid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.slide.lgs .ovside { display: grid; gap: var(--s-3); align-content: start; }
+.ft-sample { max-width: 24rem; padding: var(--s-1) 0; }
+.lg-tree { background: var(--dr-bg); color: var(--dr-fg); font-family: var(--font-ui); }
+.lg-tree.ft-dimkey { color: var(--ft-dim); }
+.lg-tree.lg-cur { background: var(--dr-sel); box-shadow: inset 3px 0 0 var(--dr-purple); font-weight: 700; }
+.lg-tree .ft-ic { width: 20px; height: 20px; }
+@media (max-width: 1100px) { .slide.lgs .ovgrid { grid-template-columns: 1fr; } }

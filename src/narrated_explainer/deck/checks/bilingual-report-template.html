@@ -1,0 +1,262 @@
+<!doctype html>
+<!-- Bilingual reference template. -->
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:">
+<title>Report Title — כותרת הדוח</title>
+<script>
+  /* Applied before first paint so a Hebrew-preferring reader sees no English flash.
+     Precedence: #en/#he deep link > stored preference > English default. */
+  (function () {
+    var lang = 'en';
+    try {
+      lang = localStorage.getItem('report-lang') || 'en';
+    } catch (ignored) {
+      /* Expected when file:// storage is disabled; English remains the default. */
+    }
+    var h = (location.hash || '').replace('#', '');
+    if (h === 'en' || h === 'he') lang = h;
+    if (lang !== 'he') lang = 'en';
+    var r = document.documentElement;
+    r.setAttribute('data-lang', lang);
+    r.setAttribute('lang', lang);
+    r.setAttribute('dir', lang === 'he' ? 'rtl' : 'ltr');
+  })();
+</script>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #ffffff;
+    --fg: #17181c;
+    --muted: #62666f;
+    --border: #e3e5ea;
+    --accent: #2b5cd9;
+    --card: #f7f8fa;
+    --code-bg: #f2f3f6;
+    --warn: #a8541b;
+    --ok: #1d7a4c;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: system-ui, -apple-system, "Segoe UI", "Helvetica Neue",
+                 "Noto Sans Hebrew", "Arial Hebrew", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  .page { max-width: 62rem; margin: 0 auto; padding: 2.5rem 1.5rem 6rem; }
+
+  /* ---- Language switching ------------------------------------------------ */
+  :root[data-lang="en"] [data-lang="he"] { display: none !important; }
+  :root[data-lang="he"] [data-lang="en"] { display: none !important; }
+
+  /* PAGE CHROME — deliberately NOT mirrored.
+     `direction: ltr` isolates the bar from the document direction, so `flex-end`
+     resolves to physical right in both languages and the buttons keep a stable
+     order. Without it the bar inherits RTL and the control can move to the
+     left when switching to Hebrew. Only report CONTENT mirrors. */
+  .langbar {
+    direction: ltr;
+    position: sticky; top: 0; z-index: 10;
+    display: flex; justify-content: flex-end; gap: .25rem;
+    padding: .6rem 0; margin-bottom: 1rem;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(6px);
+    border-block-end: 1px solid var(--border);
+  }
+  .langbar button {
+    font: inherit; font-size: .82rem; font-weight: 600;
+    padding: .3rem .8rem; cursor: pointer;
+    color: var(--muted); background: transparent;
+    border: 1px solid var(--border); border-radius: 999px;
+  }
+  .langbar button[aria-pressed="true"] {
+    color: var(--bg); background: var(--accent); border-color: var(--accent);
+  }
+
+  /* ---- Typography -------------------------------------------------------- */
+  h1 { font-size: 1.9rem; line-height: 1.25; margin: 0 0 .3rem; letter-spacing: -.01em; }
+  h2 { font-size: 1.3rem; margin: 2.4rem 0 .6rem; padding-block-end: .3rem;
+       border-block-end: 1px solid var(--border); }
+  h3 { font-size: 1.05rem; margin: 1.6rem 0 .4rem; }
+  p, li { margin: .55rem 0; }
+  ul, ol { padding-inline-start: 1.4rem; }
+  a { color: var(--accent); }
+  .meta { color: var(--muted); font-size: .875rem; margin: 0 0 1.5rem; }
+
+  /* ---- Terms that stay English in both languages ------------------------- */
+  /* <bdi> already isolates; `unicode-bidi: isolate` is restated for older engines. */
+  .tech {
+    direction: ltr; unicode-bidi: isolate;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .92em;
+    background: var(--code-bg);
+    padding: .08em .34em; border-radius: 4px;
+    white-space: nowrap;
+  }
+  .tech--plain { background: none; padding: 0; font-family: inherit; font-size: inherit; }
+
+  /* ---- Shared blocks: always LTR, never mirrored ------------------------- */
+  pre, code, .ltr, [data-bilingual-shared] {
+    direction: ltr; unicode-bidi: isolate; text-align: left;
+  }
+  pre {
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: .85rem 1rem; overflow-x: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .85rem; line-height: 1.5;
+  }
+
+  .scroll-x { overflow-x: auto; margin: 1rem 0; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  th, td { border: 1px solid var(--border); padding: .45rem .7rem; text-align: start; }
+  th { background: var(--card); font-weight: 600; }
+  td.num, th.num {
+    direction: ltr; unicode-bidi: isolate;
+    text-align: end; font-variant-numeric: tabular-nums;
+  }
+
+  .callout {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-inline-start: 3px solid var(--accent);
+    border-radius: 6px; padding: .75rem 1rem; margin: 1.1rem 0;
+  }
+  .callout--warn { border-inline-start-color: var(--warn); }
+  .callout--ok   { border-inline-start-color: var(--ok); }
+
+  @media print {
+    .langbar { display: none; }
+    body { font-size: 11pt; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <nav class="langbar" aria-label="Language / שפה">
+    <button type="button" data-set-lang="en" aria-pressed="true">English</button>
+    <button type="button" data-set-lang="he" aria-pressed="false">עברית</button>
+  </nav>
+
+  <header>
+    <h1 data-lang="en">Report Title</h1>
+    <h1 data-lang="he">כותרת הדוח</h1>
+    <p class="meta">
+      <span data-lang="en">Generated 2026-01-01 · scope: …</span>
+      <span data-lang="he">נוצר ב־2026-01-01 · היקף: …</span>
+    </p>
+  </header>
+
+  <!-- ===== Conclusion first, per the house output style ===================== -->
+  <h2 data-lang="en">Conclusion</h2>
+  <h2 data-lang="he">מסקנה</h2>
+
+  <p data-lang="en">
+    Lead with the answer. Technical terms such as <bdi class="tech">API Gateway</bdi>
+    and paths such as <bdi class="tech">tools/example.sh</bdi> stay in English.
+  </p>
+  <p data-lang="he">
+    פותחים במסקנה. מונחים טכניים כמו <bdi class="tech">API Gateway</bdi>
+    ונתיבים כמו <bdi class="tech">tools/example.sh</bdi> נשארים באנגלית.
+  </p>
+
+  <div class="callout callout--warn">
+    <p data-lang="en"><strong>Risk:</strong> state material uncertainty here, not in an appendix.</p>
+    <p data-lang="he"><strong>סיכון:</strong> יש לציין כאן אי־ודאות מהותית, ולא בנספח.</p>
+  </div>
+
+  <!-- ===== Findings ======================================================== -->
+  <h2 data-lang="en">Findings</h2>
+  <h2 data-lang="he">ממצאים</h2>
+
+  <ul data-lang="en">
+    <li>What happened, compared with what, and how large the effect was.</li>
+    <li>Evidence lives in <bdi class="tech">docs/example.md</bdi>, line 30.</li>
+  </ul>
+  <ul data-lang="he">
+    <li>מה קרה, בהשוואה למה, ומה גודל ההשפעה.</li>
+    <li>הראיה נמצאת ב־<bdi class="tech">docs/example.md</bdi>, שורה 30.</li>
+  </ul>
+
+  <!-- Shared exact-result table: source labels and values stay unchanged/LTR. -->
+  <div class="scroll-x" data-bilingual-shared="exact-results" lang="en" dir="ltr">
+    <table>
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Verdict</th>
+          <th class="num">Score</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><bdi class="tech">example-check.sh</bdi></td>
+          <td>Reject</td>
+          <td class="num">0</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Shared code block: never duplicated, never translated, never mirrored. -->
+  <pre data-bilingual-shared="code" lang="en" dir="ltr"><code>example-tool check --input report.html</code></pre>
+
+  <!-- ===== Method / limitations last ======================================= -->
+  <h2 data-lang="en">Confidence and limitations</h2>
+  <h2 data-lang="he">רמת ודאות ומגבלות</h2>
+
+  <p data-lang="en">Separate what was verified from what was inferred.</p>
+  <p data-lang="he">יש להפריד בין מה שאומת לבין מה שהוסק.</p>
+
+</div>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var buttons = document.querySelectorAll('[data-set-lang]');
+
+    function apply(lang, persist) {
+      /* Only the document direction changes. The .langbar is pinned LTR in CSS so
+         the control keeps its physical position and button order across languages. */
+      root.setAttribute('data-lang', lang);
+      root.setAttribute('lang', lang);
+      root.setAttribute('dir', lang === 'he' ? 'rtl' : 'ltr');
+      buttons.forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b.dataset.setLang === lang));
+      });
+      if (persist) {
+        try {
+          localStorage.setItem('report-lang', lang);
+        } catch (ignored) {
+          /* Expected when file:// storage is disabled; switching still works in-page. */
+        }
+      }
+    }
+
+    buttons.forEach(function (b) {
+      b.addEventListener('click', function () {
+        apply(b.dataset.setLang, true);
+        if (history.replaceState) history.replaceState(null, '', '#' + b.dataset.setLang);
+        else location.hash = b.dataset.setLang;
+      });
+    });
+
+    window.addEventListener('hashchange', function () {
+      var h = (location.hash || '').replace('#', '');
+      if (h === 'en' || h === 'he') apply(h, false);
+    });
+
+    apply(root.getAttribute('data-lang') || 'en', false);
+  })();
+</script>
+</body>
+</html>

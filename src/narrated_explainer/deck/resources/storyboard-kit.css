@@ -1,0 +1,83 @@
+/* Storyboard kit: patterns A (river), C (sticky picture), D (metro map).
+   Paste after report-tokens.css, report-base.css and report-extras.css. MERGE the --sb-* lines
+   below into the page's first :root block (the one from report-tokens.css):
+   verify-report-design.py reads only the first :root, so a second one fails as stray hex. */
+:root {
+  --sb-teal: #0f766e;  --sb-teal-soft: #d8f1ee;
+  --sb-coral: #d9480f; --sb-coral-soft: #fde5d8;
+  --sb-sun: #e8a317;   --sb-sun-soft: #fdf1d3;  --sb-sun-ink: #8a5a00;
+  --sb-sky: #1c6ea4;   --sb-sky-soft: #dcecf7;
+  --sb-plum: #7b2d6b;  --sb-plum-soft: #f3e1ef;
+  --sb-rail: #9aa5b1;
+  --sb-body: 20px; --sb-lh: 1.6; --sb-h: 34px;
+}
+.sb { font-size: var(--sb-body); line-height: var(--sb-lh); }
+.sb h3 { font-size: var(--sb-h); line-height: 1.15; margin: 0 0 10px; text-wrap: balance; }
+.sb p { margin: 0 0 10px; }
+.sb svg { display: block; width: 100%; height: auto; }
+.sb .label { font-weight: 700; }                     /* bold, never all caps */
+
+/* ---- A: river storyboard. One .scene per idea; --c/--cs set the scene colour. ---- */
+.sb-river { position: relative; padding-block: 8px; }
+.sb-river::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 24px; width: 8px;
+  border-radius: 4px; background: linear-gradient(var(--sb-sky), var(--sb-sun) 40%, var(--sb-coral) 75%, var(--sb-teal)); }
+.sb-river .scene { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 28px; align-items: center; margin-block-end: 40px; }
+.sb-river .scene:last-child { margin-block-end: 0; }
+.sb-river .dot { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--c); color: var(--surface); font-weight: 800; font-size: 24px;
+  box-shadow: 0 0 0 6px var(--surface); z-index: 1; }
+.sb-river .pic { border-radius: 14px; padding: 18px; background: var(--cs); }
+@media (max-width: 820px) {
+  .sb-river .scene { grid-template-columns: 56px minmax(0, 1fr); }
+  .sb-river .scene .txt { grid-column: 2; }
+}
+
+/* ---- C: sticky picture. .stage stays on screen; .step.on and .node.on follow the reader. ---- */
+.sb-sticky { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 40px; }
+.sb-sticky .stage { position: sticky; top: 24px; align-self: start; border-radius: 14px; padding: 20px;
+  background: var(--surface-sunken); }
+.sb-sticky .step { min-height: 300px; padding: 22px 24px; margin-block-end: 28px;
+  border-inline-start: 6px solid var(--hairline); border-start-end-radius: 10px; border-end-end-radius: 10px;
+  transition: border-color .25s ease-out, background-color .25s ease-out; }
+.sb-sticky .step.on { border-inline-start-color: var(--c); background: var(--cs); }
+.sb-sticky .node rect { transition: stroke-width .25s ease-out; }
+.sb-sticky .node.on rect { stroke-width: 4; }
+@media (max-width: 820px) {
+  .sb-sticky { grid-template-columns: 1fr; }
+  .sb-sticky .stage { position: static; }
+  .sb-sticky .step { min-height: 0; }
+}
+
+/* ---- D: metro map. One wide SVG line, then one .stop card per station. ---- */
+.sb-metro .map { border-radius: 14px; padding: 14px; overflow-x: auto; background: var(--surface-sunken); }
+.sb-metro .map svg { min-width: 860px; }
+.sb-metro .stops { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; margin-top: 22px; }
+.sb-metro .stop { border-block-start: 6px solid var(--c); padding-block-start: 12px; }
+.sb-metro .stop h3 { font-size: 24px; line-height: 1.2; margin: 0 0 6px; }
+
+/* An ancestor with overflow: hidden breaks position: sticky. Clip instead. */
+.sb-frame { overflow: clip; }
+@media (prefers-reduced-motion: reduce) { .sb * { transition: none !important; animation: none !important; } }
+
+/* ---- page-level rules: storyboard pages only ---- */
+/* Business terms stay English and isolated, but read as plain words. Code identifiers keep the pill. */
+bdi.tech { background: none; padding: 0; border-radius: 0; font: inherit; }
+h1 { font-size: 44px; line-height: 1.12; }
+header p.meta[data-lang] { font-size: 20px; line-height: 1.5; color: var(--ink-2); }
+h2 { font-size: 30px; line-height: 1.2; margin-block: 56px 20px; }
+
+/* ---- SVG picture labels. Sizes are in viewBox units; a 520-wide picture renders near 1:1.
+   Use .svp for plain-language labels and .svm only for identifiers. ---- */
+.svt { font: 700 20px var(--font-ui); }
+.svp { font: 600 19px var(--font-ui); }
+.svm { font: 600 17px var(--font-num); }
+.svs { font: 700 15px var(--font-ui); letter-spacing: .03em; }
+
+/* ---- code panels as a scene's picture (a code tour): full-width code, text below, no sideways scroll ---- */
+.sb-river .scene:has(.pic-code) { grid-template-columns: 56px minmax(0, 1fr); align-items: start; }
+.sb-river .scene:has(.pic-code) .txt { grid-column: 2; max-width: 44rem; }
+.pic.pic-code { min-width: 0; }
+.pic pre.code-diff { overflow-x: auto; }
+.pic pre.code-diff code { font-size: 16px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: break-word; }
+.sb h3 code { font-size: .8em; white-space: pre-wrap; overflow-wrap: anywhere; }
