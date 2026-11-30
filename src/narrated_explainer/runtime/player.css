@@ -19,6 +19,7 @@
   --nx-warn-bg: light-dark(#fcefd6, #3a2b10);
   --nx-stop-fg: light-dark(#a3282a, #f39d9d);
   --nx-stop-bg: light-dark(#fbe5e5, #3e1c1d);
+  --nx-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 .nx[data-nx-theme="light"] { color-scheme: light; }
 .nx[data-nx-theme="dark"] { color-scheme: dark; }
@@ -41,6 +42,7 @@
   overflow-x: clip;
   color: var(--nx-ink);
   background: var(--nx-page);
+  font-family: var(--nx-font);
   font-size: 18px;
   line-height: 1.45;
 }
@@ -54,11 +56,12 @@
   position: sticky;
   top: var(--nx-sticky-top, 0px);
   z-index: 3;
-  padding: 8px 0;
+  padding: 6px 0;
   background: var(--nx-page);
   border-bottom: 1px solid var(--nx-hairline);
 }
-.nx .nx-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
+.nx .nx-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.nx .nx-speed { margin-inline-start: auto; }
 .nx .nx-group { display: inline-flex; flex-wrap: wrap; }
 
 .nx button {
@@ -81,19 +84,78 @@
   border-color: var(--nx-info-fg);
   font-weight: 700;
 }
-.nx button:focus-visible { outline: 3px solid var(--nx-info-fg); outline-offset: 2px; position: relative; z-index: 1; }
+.nx select {
+  font: inherit;
+  font-size: 18px;
+  line-height: 1.2;
+  min-height: 44px;
+  padding: 8px 10px;
+  color: var(--nx-ink);
+  background: var(--nx-sunken);
+  border: 1px solid var(--nx-edge);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.nx button:focus-visible, .nx select:focus-visible { outline: 3px solid var(--nx-info-fg); outline-offset: 2px; position: relative; z-index: 1; }
 .nx .nx-group button { border-radius: 0; }
 .nx .nx-group button:first-child { border-radius: 6px 0 0 6px; }
 .nx .nx-group button:last-child { border-radius: 0 6px 6px 0; }
 .nx .nx-group button + button { border-left-width: 0; }
 .nx .nx-voice-name { font-size: 16px; color: var(--nx-ink-2); }
 
+/* Icon buttons: a 24 px glyph in a 44 px target, no border; the name is the aria-label. */
+.nx .nx-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  list-style: none;
+  color: var(--nx-ink);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.nx .nx-icon:hover { background: var(--nx-sunken); }
+.nx .nx-icon svg { display: block; width: 24px; height: 24px; }
+.nx summary.nx-icon::-webkit-details-marker { display: none; }
+.nx .nx-icon:focus-visible { outline: 3px solid var(--nx-info-fg); outline-offset: 2px; position: relative; z-index: 1; }
+
+/* More: the panel is out of flow, so opening it never moves the stage. */
+.nx .nx-more { position: relative; }
+.nx .nx-menu {
+  position: absolute;
+  top: 100%;
+  inset-inline-end: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 240px;
+  padding: 8px;
+  background: var(--nx-page);
+  border: 1px solid var(--nx-edge);
+  border-radius: 8px;
+  box-shadow: 0 6px 16px var(--nx-hairline);
+}
+.nx .nx-more:not([open]) .nx-menu { display: none; }
+.nx .nx-menu button { width: 100%; text-align: start; }
+.nx .nx-menu-voice { display: flex; flex-direction: column; gap: 2px; }
+.nx .nx-menu-voice[hidden] { display: none; }
+.nx .nx-menu-voice .nx-voice-name { padding-inline: 14px; }
+.nx .nx-credit { margin: 24px 0 0; font-size: 16px; color: var(--nx-ink-2); }
+.nx .nx-credit a { color: inherit; }
+
 /* Progress: one clickable marker per position. */
-.nx .nx-progress { display: flex; gap: 3px; margin-top: 8px; min-width: 0; }
+.nx .nx-progress { display: flex; gap: 3px; margin-top: 4px; min-width: 0; }
 .nx .nx-progress .nx-marker {
   position: relative;
   flex: 1 1 0;
   min-width: 0;
+  min-height: 24px;
+  height: 24px;
   padding: 0;
   background: transparent;
   border: 0;
@@ -115,7 +177,7 @@
 .nx .nx-progress .nx-marker[aria-current="step"]::before { height: 16px; margin-top: -8px; }
 
 /* The player sets max-width so the bar, stage and caption fit the window; auto margins centre it. */
-.nx .nx-stage { margin: 12px auto 0; min-width: 0; }
+.nx .nx-stage { position: relative; margin: 12px auto 0; min-width: 0; }
 .nx .nx-stage svg { display: block; width: 100%; max-width: 100%; height: auto; }
 
 .nx .nx-caption { margin: 12px 0 0; min-height: 3em; font-size: 22px; line-height: 1.45; color: var(--nx-ink); }
@@ -135,13 +197,155 @@
 }
 .nx .nx-transcript .nx-transcript-item[aria-current="step"] { background: var(--nx-info-bg); color: var(--nx-info-fg); }
 
+/* Dive levels: the Depth chip in the bar, and the start menu and end card over the stage. The overlays
+   are out of flow, so showing or hiding them never moves the stage. */
+.nx .nx-depth { border-radius: 999px; padding-inline: 16px; font-weight: 700; }
+.nx .nx-depth::after { content: '\25BE'; margin-inline-start: 8px; }
+.nx .nx-depth[aria-expanded="true"] { color: var(--nx-info-fg); background: var(--nx-info-bg); border-color: var(--nx-info-fg); }
+.nx .nx-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px;
+  overflow: auto;
+  background: color-mix(in srgb, var(--nx-page) 82%, transparent);
+}
+.nx .nx-overlay[hidden] { display: none; }
+.nx .nx-depth-title { margin: 0; font-size: 24px; font-weight: 700; text-align: center; }
+.nx .nx-depth-cards { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; width: 100%; }
+.nx .nx-depth-card {
+  display: flex;
+  flex: 1 1 180px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: 300px;
+  padding: 12px 14px;
+  text-align: start;
+  background: var(--nx-page);
+  border-width: 2px;
+  border-radius: 12px;
+  transition: transform 140ms ease, border-color 140ms ease;
+}
+.nx .nx-depth-card[aria-pressed="true"] { font-weight: 400; }
+.nx .nx-depth-card:hover,
+.nx .nx-depth-card:focus-visible { transform: translateY(-3px); border-color: var(--nx-info-fg); }
+.nx .nx-depth-label { font-size: 22px; font-weight: 700; }
+.nx .nx-depth-blurb { font-size: 18px; color: var(--nx-ink-2); }
+.nx .nx-depth-meta { font-size: 16px; color: var(--nx-ink-2); }
+.nx .nx-depth-dots { display: flex; gap: 5px; }
+.nx .nx-dot { width: 12px; height: 12px; border: 2px solid var(--nx-info-fg); border-radius: 50%; }
+.nx .nx-dot-on { background: var(--nx-info-fg); }
+.nx .nx-depth-end { flex-direction: row; flex-wrap: wrap; }
+
+/* Asides: a strip of chips under the stage and the panel a chip opens over the stage. The strip is in the
+   flow at a fixed height (one chip row), so chips coming and going never move the stage or the caption, and
+   it never covers the scene; it scrolls sideways inside itself when three chips do not fit. The panel is out
+   of flow. A chip that leaves fades (display is animated discretely) and one that arrives is popped in by
+   the player. The strip's padding keeps the lifted chip and its focus ring from being clipped. */
+.nx .nx-asides {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  height: 56px;
+  margin: 8px 0 0;
+  padding: 6px 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.nx .nx-asides::-webkit-scrollbar { display: none; }
+.nx .nx-aside-chip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  max-width: min(320px, 100%);
+  padding: 4px 14px 4px 6px;
+  text-align: start;
+  background: var(--nx-page);
+  border: 2px solid var(--nx-info-fg);
+  border-radius: 22px;
+  transition: opacity 160ms ease, transform 140ms ease, border-color 140ms ease, display 160ms allow-discrete;
+}
+.nx .nx-aside-off { display: none; opacity: 0; }
+.nx .nx-aside-chip:hover,
+.nx .nx-aside-chip:focus-visible { transform: translateY(-2px) rotate(-1deg); border-color: var(--nx-ink); }
+.nx .nx-aside-chip:focus-visible { outline-offset: -2px; }
+.nx .nx-aside-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  color: var(--nx-info-fg);
+  background: var(--nx-info-bg);
+  border-radius: 50%;
+}
+.nx .nx-aside-icon::before { content: '?'; font-size: 18px; font-weight: 700; line-height: 1; }
+.nx .nx-aside-text {
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.nx .nx-aside-label { font-weight: 700; }
+.nx .nx-aside-blurb { color: var(--nx-ink-2); }
+.nx .nx-aside-panel { background: color-mix(in srgb, var(--nx-page) 90%, transparent); }
+.nx .nx-aside-card {
+  display: flex;
+  flex-direction: column;
+  width: min(640px, 100%);
+  max-height: 100%;
+  background: var(--nx-page);
+  border: 2px solid var(--nx-info-fg);
+  border-radius: 14px;
+  box-shadow: 0 6px 16px var(--nx-hairline);
+  overflow: hidden;
+}
+.nx .nx-aside-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 4px 4px 16px;
+  border-bottom: 1px solid var(--nx-hairline);
+}
+.nx .nx-aside-title { margin: 0; min-width: 0; font-size: 22px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.nx .nx-aside-close { flex: none; }
+.nx .nx-aside-body { min-height: 0; padding: 12px 16px 4px; overflow: auto; font-size: 18px; line-height: 1.45; }
+.nx .nx-aside-body p, .nx .nx-aside-body ul, .nx .nx-aside-body pre { margin: 0 0 12px; }
+.nx .nx-aside-body ul { padding-inline-start: 1.4em; }
+.nx .nx-aside-body pre {
+  padding: 10px 12px;
+  overflow: auto;
+  font: 16px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background: var(--nx-sunken);
+  border-radius: 8px;
+}
+.nx .nx-aside-body:focus-visible { outline: 3px solid var(--nx-info-fg); outline-offset: -3px; }
+
 @media (max-width: 600px) {
   .nx button { padding: 8px 10px; }
   .nx .nx-caption { font-size: 20px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nx .nx-word { transition: none; }
+  .nx .nx-word, .nx .nx-depth-card, .nx .nx-aside-chip { transition: none; }
+  .nx .nx-depth-card:hover, .nx .nx-depth-card:focus-visible,
+  .nx .nx-aside-chip:hover, .nx .nx-aside-chip:focus-visible { transform: none; }
 }
 
 /* SVG utility classes for scenes and the kit. */

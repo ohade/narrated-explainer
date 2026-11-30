@@ -12,16 +12,46 @@ SMALL = dict(zip(
 TENS = dict(zip("twenty thirty forty fifty sixty seventy eighty ninety".split(), range(20, 100, 10)))
 SCALES = {"thousand": 1000, "million": 1000000, "billion": 1000000000}
 TOKEN = re.compile(r"[+-]?\d[\d,]*(?:\.\d+)?|[a-z]+", re.I)
+# Respellings for technical terms that eSpeak, the built-in voice's phonemizer, misreads.
+# Checked 2026-11-10 with espeakng-loader 0.2.4 and the Whisper check: each respelling made a failing
+# or odd-sounding take pass. "idempotent" and "regex" got worse when respelled, so they are not here.
+BUILT_IN_PRONOUNCE = {
+    "datetime": "date time",
+    "enum": "ee num",
+    "k8s": "Kates",
+    "Redis": "reddis",
+    "stdout": "standard out",
+}
+# A capital "A" used as a name ("partner A") is read by eSpeak as the article "a" ("uh"), and Whisper hears
+# it as "at" or drops it. Checked 2026-11-18 with espeakng-loader 0.2.4 and faster-whisper base.en, through the
+# story's pronounce map: "Ay" and "ay" were heard as "I", "Ae" as the word "AE", and "A." was heard as the
+# letter "A" and passed the speech check. A sentence-start "A" is the article and stays as written. Only an "A"
+# followed by a space and a word needs the respelling; "A." "A," "A's" "A-grade" and "A/B" are already read as
+# the letter (probed 2026-11-18), and the respelling would turn "Plan A." into "Plan A..".
+LETTER_A = "A."
+SYMBOLS = "✓✔✕✖✗×"
+WORD_FOLLOWS = re.compile(r"\s+[^\W_]")
+SENTENCE_START = re.compile(rf"(?:\A[\s{SYMBOLS}]*|[.!?:]\s+)[\"'“‘(\[]*\Z")
 
 
 def spoken_text(caption: str, pronounce: dict | None = None, say: str | None = None) -> str:
-    """Apply whole-word pronunciations and the default symbol/unit rules."""
+    """Apply whole-word pronunciations, the story's over the built-in ones, and the default symbol/unit rules."""
     text = caption if say is None else say
-    for word, replacement in (pronounce or {}).items():
-        text = re.sub(r"(?<!\w)" + re.escape(word) + r"(?!\w)", lambda _: replacement, text)
+    story_pronounce = pronounce or {}
+    replacements = {**BUILT_IN_PRONOUNCE, "A": LETTER_A, **story_pronounce}
+    words = "|".join(re.escape(word) for word in sorted(replacements, key=len, reverse=True))
+
+    def respell(match: re.Match) -> str:
+        word = match.group()
+        if word == "A" and "A" not in story_pronounce and (
+                SENTENCE_START.search(text, 0, match.start()) or not WORD_FOLLOWS.match(text, match.end())):
+            return word
+        return replacements[word]
+
+    text = re.sub(rf"(?<!\w)(?:{words})(?!\w)", respell, text)
     text = re.sub(r"\bms\b", "milliseconds", text)
     text = text.replace("%", " percent").replace("&", " and ")
-    text = re.sub(r"[✓✔✕✖✗×]", "", text)
+    text = re.sub(f"[{SYMBOLS}]", "", text)
     return " ".join(text.split())
 
 
