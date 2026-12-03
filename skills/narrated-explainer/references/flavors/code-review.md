@@ -93,7 +93,8 @@ The packaged deck shell draws every control; do not author your own. A left rail
 icon keys. The shown slide's keys sit at the top: play or pause (the largest key), replay, then
 previous cue, the cue count and next cue. The deck keys sit at the bottom: slide list, all slides,
 narration on or off, previous slide, the slide counter and next slide. Each key shows its name on
-hover and keyboard focus. A slide list on the right shows every slide under its chapter's name.
+hover and keyboard focus, and gives a soft click when pressed (synthesized in the page; nothing
+sounds before the first press). A slide list on the right shows every slide under its chapter's name.
 It opens by default on windows 1600 px wide or more, then stays as the reader left it. There is no
 header band: the slide uses the full width between the rail and the list. The builders pass the
 chapter names to the shell, and the list takes each slide's title from its first heading.

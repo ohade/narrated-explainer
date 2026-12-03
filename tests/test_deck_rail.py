@@ -305,3 +305,63 @@ def test_a_slide_change_keeps_keyboard_focus_on_the_same_rail_key(browser, deck)
     view.keyboard.press('ArrowRight')
     wait_on(view, CODE_SLIDE + 1)
     assert view.evaluate(FOCUS_JS) == [CODE_SLIDE + 1, 'pp'], 'a slide without that key falls back to play or pause'
+
+
+# The page's AudioContext becomes an offline recorder, so a test can measure the click it would play.
+RECORDER_JS = '''window.__made = 0; window.__rec = null;
+window.AudioContext = function () {
+  window.__made++;
+  const ctx = new OfflineAudioContext(1, 44100, 44100);
+  ctx.resume = () => Promise.resolve();
+  window.__rec = ctx;
+  return ctx;
+};'''
+RENDER_JS = '''async () => {
+  if (!window.__rec) return { made: window.__made, peak: 0, span: 0 };
+  const d = (await window.__rec.startRendering()).getChannelData(0);
+  let peak = 0, last = -1;
+  for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > peak) peak = v; if (v > 0.001) last = i; }
+  return { made: window.__made, peak: Math.round(peak * 1000) / 1000, span: Math.round((last + 1) / 44.1) / 1000 };
+}'''
+
+
+def open_recording(browser, deck, slide=CODE_SLIDE):
+    view = browser.new_context(viewport={'width': DESKTOP[0], 'height': DESKTOP[1]}).new_page()
+    view.add_init_script(RECORDER_JS)
+    view.goto(deck.as_uri() + '#slide-%d' % slide)
+    wait_on(view, slide)
+    return view
+
+
+def hold_and_release(view, selector):
+    box = view.locator(selector).bounding_box()
+    view.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
+    view.mouse.down()
+    view.mouse.up()
+    view.wait_for_timeout(100)
+
+
+def test_nothing_sounds_before_the_reader_presses_a_key(browser, deck):
+    assert open_recording(browser, deck).evaluate(RENDER_JS) == {'made': 0, 'peak': 0, 'span': 0}
+
+
+def test_pressing_a_key_plays_one_soft_short_click(browser, deck):
+    view = open_recording(browser, deck)
+    hold_and_release(view, '#slide-%d .cueprev' % CODE_SLIDE)
+    heard = view.evaluate(RENDER_JS)
+    assert heard['made'] == 1 and 0.02 < heard['peak'] <= 0.2 and 0 < heard['span'] <= 0.08, heard
+
+
+def test_a_key_pressed_from_the_keyboard_clicks_too(browser, deck):
+    view = open_recording(browser, deck)
+    view.focus('#slide-%d .cueprev' % CODE_SLIDE)
+    view.keyboard.press('Enter')
+    view.wait_for_timeout(100)
+    assert view.evaluate(RENDER_JS)['peak'] > 0.02
+
+
+def test_a_disabled_key_stays_silent(browser, deck):
+    view = open_recording(browser, deck, slide=1)
+    assert view.evaluate('() => document.getElementById("prev").disabled')
+    hold_and_release(view, '#prev')
+    assert view.evaluate(RENDER_JS)['peak'] == 0

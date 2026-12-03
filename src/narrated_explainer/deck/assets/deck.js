@@ -411,6 +411,47 @@
     hideStart();
   });
 
+  /* ---------- key clicks: a soft keycap tick and thock, synthesized; nothing sounds before the reader presses a key ---------- */
+  var clickCtx = null, clickNoise = null;
+  function keyClick() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!clickCtx) {
+      clickCtx = new AC();
+      clickNoise = clickCtx.createBuffer(1, Math.round(clickCtx.sampleRate * 0.03), clickCtx.sampleRate);
+      var d = clickNoise.getChannelData(0);
+      for (var j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / d.length, 3);
+    }
+    if (clickCtx.state === 'suspended') clickCtx.resume().catch(function () { /* the next press tries again */ });
+    var t = clickCtx.currentTime;
+    /* the tick: a 30 ms burst of noise through a band around 3 kHz */
+    var tick = clickCtx.createBufferSource(), band = clickCtx.createBiquadFilter(), tickGain = clickCtx.createGain();
+    tick.buffer = clickNoise;
+    band.type = 'bandpass'; band.frequency.value = 3000; band.Q.value = 1.1;
+    tickGain.gain.setValueAtTime(0.0001, t);
+    tickGain.gain.exponentialRampToValueAtTime(0.16, t + 0.002);
+    tickGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+    tick.connect(band); band.connect(tickGain); tickGain.connect(clickCtx.destination);
+    tick.start(t); tick.stop(t + 0.035);
+    /* the thock: a low sine that drops in pitch as it fades */
+    var thock = clickCtx.createOscillator(), thockGain = clickCtx.createGain();
+    thock.type = 'sine';
+    thock.frequency.setValueAtTime(190, t);
+    thock.frequency.exponentialRampToValueAtTime(120, t + 0.045);
+    thockGain.gain.setValueAtTime(0.0001, t);
+    thockGain.gain.exponentialRampToValueAtTime(0.07, t + 0.003);
+    thockGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    thock.connect(thockGain); thockGain.connect(clickCtx.destination);
+    thock.start(t); thock.stop(t + 0.06);
+  }
+  function pressedKey(e) {
+    var k = e.target && e.target.closest && e.target.closest('.key');
+    return k && !k.disabled ? k : null;
+  }
+  /* the sound lands with the key's 2px press: on pointer down, or on a click that came from Enter or Space */
+  document.addEventListener('pointerdown', function (e) { if (e.button === 0 && pressedKey(e)) keyClick(); });
+  document.addEventListener('click', function (e) { if (e.detail === 0 && pressedKey(e)) keyClick(); });
+
   /* ---------- slide list: every slide under its chapter's name ---------- */
   var CHAPTERS = [];
   try { CHAPTERS = JSON.parse(document.getElementById('chapters').textContent); } catch (ignored) { /* unnamed chapters */ }
