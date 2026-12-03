@@ -66,8 +66,6 @@ def make_wrap(vocab):
 
 
 class Deck:
-    rail_label = 'Chapters, with the code stops of each commit'
-
     def __init__(self, pr_dir, content, order, tree):
         self.dir = os.path.abspath(pr_dir) + '/'
         self.c = content
@@ -335,35 +333,6 @@ class Deck:
             '<div class="ovgrid">\n<div class="ovmain">%s</div>\n<div class="ovside">%s%s</div>\n</div>' % (legend, sample, keys),
             '</section>\n'])
 
-    def chapter_of(self, kind, n):
-        if kind == 'hl':
-            return self.c.HL[n]['chapter']
-        if kind == 'ov':
-            return 1
-        return self.c.COMMIT_CH[self.by_slide[n]['commit']]
-
-    def rail(self):
-        first = {}
-        for i, (kind, n) in enumerate(self.o.items):
-            ch = self.chapter_of(kind, n)
-            if ch and ch not in first:
-                first[ch] = i + 1
-        items = []
-        for ch, name in enumerate(self.c.CHAPTERS, 1):
-            groups = []
-            for c in self.c.COMMITS:
-                num, sha = c[0], c[1]
-                if self.c.COMMIT_CH.get(num) != ch:
-                    continue
-                stops = [st for st in self.c.STOPS if st['commit'] == num]
-                chips = ''.join('<button type="button" class="rcs" data-goto="%d" title="commit %d · %s · %s · slide %d" aria-label="Code stop: commit %d, %s, part %d of %d, %s, slide %d">%s</button>' % (
-                    self.o.num[('cs', st['slide'])], num, sha, os.path.basename(st['path']), self.o.num[('cs', st['slide'])], num, sha, k + 1, len(stops),
-                    os.path.basename(st['path']), self.o.num[('cs', st['slide'])], ('%d·%d' % (num, k + 1)) if len(stops) > 1 else str(num)) for k, st in enumerate(stops))
-                groups.append('<span class="rc" title="commit %d · %s">%s</span>' % (num, sha, chips))
-            stops_html = ('<span class="rstops"><span class="rlab">code</span>%s</span>' % ''.join(groups)) if groups else ''
-            items.append('<li><button type="button" class="rch" data-goto="%d" data-ch="%d">%s</button>%s</li>' % (first[ch], ch, esc(name), stops_html))
-        return '\n'.join('      ' + i for i in items)
-
     def cuemap(self):
         m = {}
         for st in self.c.STOPS:
@@ -381,8 +350,7 @@ class Deck:
         for kind, n in self.o.items:
             body.append(hl_slides[n] if kind == 'hl' else self.legend_slide() if kind == 'ov' else self.code_slide(self.by_slide[n]))
         return shell.page(self.c.META['title'], body, build_css(), build_js(),
-                          head_comment=self.c.META['head_comment'], rail=self.rail(),
-                          rail_label=self.rail_label,
+                          head_comment=self.c.META['head_comment'], chapters=self.c.CHAPTERS,
                           sources=self.c.META['sources'], cues=cues, cue_map=self.cuemap())
 
 

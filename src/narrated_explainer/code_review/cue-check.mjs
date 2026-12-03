@@ -60,7 +60,7 @@ try{
         codeFont:(()=>{const b=s.querySelector('.codebody');return b?parseFloat(getComputedStyle(b).fontSize):null;})(),
         codeHScroll:(()=>{const p=s.querySelector('.codepanel');return !!p&&p.scrollWidth>p.clientWidth+1;})(),
         pageHScroll:document.documentElement.scrollWidth>innerWidth+1,
-        fit:(()=>{const p=s.querySelector('.codepanel'),c=document.querySelector('.deckctl');if(!p)return null;return {panelBottom:Math.round(p.getBoundingClientRect().bottom),ctlTop:Math.round(c.getBoundingClientRect().top)};})(),
+        fit:(()=>{const p=s.querySelector('.codepanel');if(!p)return null;return {panelBottom:Math.round(p.getBoundingClientRect().bottom),viewBottom:innerHeight};})(),
         minFont:(()=>{let m=99,w='';for(const e of s.querySelectorAll('*')){if(![...e.childNodes].some(c=>c.nodeType===3&&c.textContent.trim()))continue;if(!e.getClientRects().length)continue;const f=parseFloat(getComputedStyle(e).fontSize);if(f<m){m=f;w=e.tagName+'.'+e.className+' '+e.textContent.trim().slice(0,30);}}return [m,w];})()};})()`;
     const map=await ev(`JSON.parse(document.getElementById('cuemap').textContent)["${n}"]||{}`);
     const r={rest:await ev(read)};

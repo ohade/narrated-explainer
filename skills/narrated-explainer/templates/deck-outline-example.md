@@ -10,8 +10,9 @@ Write English first; the configured builder translates only after meaning is fix
 - Audience: a new reader; define producer, queue, worker and acknowledgment before use.
 - Form: narrated deck, one full-sentence claim and one large inline SVG per slide.
 - Separation: producer, queue and worker have their own labeled zones; arrows carry tasks or acknowledgments.
-- Controls: one slide at a time, previous/next, counter, deep links, narration toggle, per-slide
-  play/pause, replay and an all-slides view. No sound or animation before interaction.
+- Controls: one slide at a time, deep links, and a left rail of icon keys: per-slide play/pause
+  and replay; previous/next, counter, narration toggle and an all-slides view. A collapsible slide
+  list on the right. No sound or animation before interaction.
 - Language: final English/Hebrew pairs, English default, Hebrew RTL, shared English SVG labels.
 
 ## Slide 1: the whole mechanism

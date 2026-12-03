@@ -70,7 +70,7 @@ describe the net base-to-head comparison.
 Use actor zones and traveling tokens for behavior. Each code stop shows one file, one active target,
 and a Dracula code panel. A red arrow/frame names the current code; a cyan bar identifies the
 explained statement; a green strip marks added lines; a side card explains why, an example or result.
-Use route cards for calls and one chip per code stop. Keep code at least 16 rendered pixels, with
+Use route cards for calls. Keep code at least 16 rendered pixels, with
 no horizontal scrolling at 1600×1000 and 1440×900. Split long stops instead of shrinking code.
 
 Resolve cue IDs from the clip's word timings. Marks, side cards, tree highlights and high-level
@@ -86,6 +86,17 @@ Each target must occur once inside that picture. The adapter adds only `data-cue
 original geometry, labels and clip. Run `review cues` to resolve the named words, then rebuild.
 Scenes without authored cues remain static. Legacy SVG delays do not supply missing word cues.
 The cue buttons keep narration paused, and reduced motion shows the same selected stage.
+
+## Controls and layout
+
+The packaged deck shell draws every control; do not author your own. A left rail holds tactile
+icon keys. The shown slide's keys sit at the top: play or pause (the largest key), replay, then
+previous cue, the cue count and next cue. The deck keys sit at the bottom: slide list, all slides,
+narration on or off, previous slide, the slide counter and next slide. Each key shows its name on
+hover and keyboard focus. A slide list on the right shows every slide under its chapter's name.
+It opens by default on windows 1600 px wide or more, then stays as the reader left it. There is no
+header band: the slide uses the full width between the rail and the list. The builders pass the
+chapter names to the shell, and the list takes each slide's title from its first heading.
 
 ## Project and commands
 

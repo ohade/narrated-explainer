@@ -36,7 +36,11 @@ FRAME_IN_PANEL_JS = '''n => {
 @pytest.fixture(scope='module')
 def deck(tmp_path_factory):
     """A whole-PR deck whose one code stop lights lines 5-70 and frames line 70."""
-    tmp = tmp_path_factory.mktemp('fit')
+    return make_deck(tmp_path_factory.mktemp('fit'))
+
+
+def make_deck(tmp, side_for=lambda base: []):
+    """Build the fit deck in tmp; side_for(base_sha) returns the code stop's side cards."""
     repo = tmp / 'repo'
     repo.mkdir()
     git(repo, 'init', '-q')
@@ -76,7 +80,7 @@ def deck(tmp_path_factory):
                       ('mid', 'middle', 1, {'spot': [(5, 70)], 'frame': 'mid'}),
                       ('tail', 'tail', 1, {'spot': [(76, LINES)]})],
                 crumbs=[(1, 'Long')], brief='long', head='A long stop', text='Short lead text.',
-                side=[], part=(1, 1), narr='The value, the middle and the tail')
+                side=side_for(base), part=(1, 1), narr='The value, the middle and the tail')
     values = dict(META=dict(narration_note='FIXTURE', head_comment='synthetic', title='Fit',
                             sources=['synthetic pinned source'], legend_chap='Legend', pr='synthetic'),
                   WRAP=dict(terms='nevermatch', ids='', plain=[]),

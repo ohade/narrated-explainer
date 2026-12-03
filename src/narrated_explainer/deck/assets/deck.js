@@ -8,7 +8,7 @@
   var bar = document.querySelector('.progress'), barFill = bar.querySelector('i');
   var prevBtn = document.getElementById('prev'), nextBtn = document.getElementById('next');
   var allBtn = document.getElementById('allbtn'), narrBtn = document.getElementById('narrbtn');
-  var railBtns = [].slice.call(document.querySelectorAll('.rail button'));
+  var listBtn = document.getElementById('listbtn'), list = document.getElementById('slidelist');
   var audios = slides.map(function (s) { return s.querySelector('audio'); });
   var CUES = {}, MAP = {};
   try { CUES = JSON.parse(document.getElementById('cues').textContent); } catch (ignored) { /* no cues: plain slides */ }
@@ -21,16 +21,16 @@
   /* ---------- high-level slides: keep legacy SVG animation still ---------- */
 /*@JS_MOTION@*/
 
-  /* ---------- code stops: tree and code panel end just above the slide controls (measured, never a smaller font) ---------- */
+  /* ---------- code stops: tree and code panel end at the window's bottom edge (measured, never a smaller font) ---------- */
   function fitCode(i) {
     var s = slides[i], cols = s.querySelector('.codecols'), panel = s.querySelector('.codepanel');
     if (!cols || !panel) return;
     if (allMode || !s.getClientRects().length) { s.style.removeProperty('--codeh'); s.style.removeProperty('--treeh'); return; }
-    var ctl = document.querySelector('.deckctl'), top = cols.getBoundingClientRect().top + window.scrollY;
-    var avail = Math.max(288, Math.floor(window.innerHeight - (ctl ? ctl.offsetHeight : 0) - top - 16));
+    var top = cols.getBoundingClientRect().top + window.scrollY;
+    var avail = Math.max(288, Math.floor(window.innerHeight - top - 16));
     var lead = panel.getBoundingClientRect().top - cols.getBoundingClientRect().top;
     setCodeRoom(s, avail, lead);
-    /* margins and padding below the code (the control bar's, the page's) differ per deck: give back what still overflows */
+    /* margins and padding below the code (the page's) differ per deck: give back what still overflows */
     var over = document.documentElement.scrollHeight - window.innerHeight;
     if (over > 0) setCodeRoom(s, Math.max(288, avail - over), lead);
   }
@@ -100,11 +100,11 @@
     [].forEach.call(s.querySelectorAll('[data-from]'), function (el) {
       el.classList.toggle('cue-from', k >= 0 && pos[el.getAttribute('data-from')] <= k);
     });
+    var shown = [];
     [].forEach.call(s.querySelectorAll('[data-at]'), function (el) {
       var wasHidden = el.hidden;
       el.hidden = !(k >= 0 && el.getAttribute('data-at').split(' ').indexOf(id) >= 0);
-      // the side column scrolls inside the code column's height, so bring a newly shown card into view
-      if (wasHidden && !el.hidden && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+      if (wasHidden && !el.hidden) shown.push(el);
       var af = el.getAttribute('data-after-from');
       if (af) el.classList.toggle('after-on', k >= 0 && pos[af] <= k);
     });
@@ -131,9 +131,12 @@
       if (fn) crumb.textContent = fn.getAttribute('data-crumb');
     }
     fitCode(i);  /* the breadcrumb may wrap to another line: re-measure before scrolling to the cue */
+    /* the side column scrolls inside the code column's height, now final: bring each newly shown card into view */
+    shown.forEach(function (el) { if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); });
     markFile(s, targets);
     var cc = s.querySelector('.cuecount');
-    if (cc) cc.textContent = k < 0 ? 'start · ' + list.length + ' cues' : 'cue ' + (k + 1) + ' of ' + list.length;
+    /* two short lines, so the narrow rail never breaks a phrase */
+    if (cc) cc.textContent = k < 0 ? 'start\n' + list.length + ' cues' : 'cue ' + (k + 1) + '\nof ' + list.length;
     scrollToCue(s, targets, focus.map(function (n) { return rows[n]; }).filter(Boolean), !!t.arrow, k < 0);
     resetFades(i, k);
     draw(i);
@@ -270,11 +273,9 @@
     if (ro) { ro.observe(p); ro.observe(p.querySelector('.codebody')); }
   });
   window.addEventListener('resize', function () { if (!allMode) { fitCode(idx); update(idx, true); } schedule(); });
-  /* the header and lead text above the code can wrap to more lines (late fonts, the play button's label): refit */
+  /* the heading and lead text above the code can wrap to more lines (late fonts, a narrower page): refit */
   var aboveRo = window.ResizeObserver ? new ResizeObserver(function () { if (!allMode) { fitCode(idx); update(idx, true); } }) : null;
   if (aboveRo) {
-    var deckHead = document.querySelector('.deckhead');
-    if (deckHead) aboveRo.observe(deckHead);
     slides.forEach(function (s) {
       var cols = s.querySelector('.codecols');
       if (!cols) return;
@@ -319,16 +320,13 @@
   /* ---------- narration ---------- */
   var narrOn = true, loaded = false, looping = false;
   try { narrOn = localStorage.getItem('deck-narration') !== 'off'; } catch (ignored) { /* storage may be off */ }
-  function syncNarrBtn() {
-    narrBtn.setAttribute('aria-pressed', String(narrOn));
-    narrBtn.textContent = narrOn ? 'Narration: on' : 'Narration: off';
-  }
+  function syncNarrBtn() { narrBtn.setAttribute('aria-pressed', String(narrOn)); }
   function syncPP() {
     slides.forEach(function (s, i) {
       var b = s.querySelector('.pp'), p = playing(audios[i]);
       if (!b) return;
       b.setAttribute('aria-pressed', String(p));
-      b.textContent = p ? 'Pause narration' : 'Play narration';
+      b.setAttribute('aria-label', p ? 'Pause narration' : 'Play narration');
     });
   }
   function playFrom(n, t) {
@@ -413,6 +411,55 @@
     hideStart();
   });
 
+  /* ---------- slide list: every slide under its chapter's name ---------- */
+  var CHAPTERS = [];
+  try { CHAPTERS = JSON.parse(document.getElementById('chapters').textContent); } catch (ignored) { /* unnamed chapters */ }
+  var listItems = [], lastCh = null, group = null;
+  slides.forEach(function (s, i) {
+    var ch = s.getAttribute('data-chapter') || '';
+    if (!group || ch !== lastCh) {
+      lastCh = ch;
+      group = document.createElement('section');
+      group.className = 'sl-group';
+      var name = document.createElement('p');
+      name.className = 'sl-ch';
+      name.textContent = CHAPTERS[parseInt(ch, 10) - 1] || (ch ? 'Chapter ' + ch : 'Slides');
+      group.appendChild(name);
+      group.appendChild(document.createElement('ol'));
+      list.querySelector('.sl-body').appendChild(group);
+    }
+    var head = s.querySelector('h1, h2'), item = document.createElement('li'), b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('data-goto', String(i + 1));
+    b.innerHTML = '<span class="sl-n"></span><span class="sl-t"></span>';
+    b.firstChild.textContent = String(i + 1);
+    b.lastChild.textContent = head ? head.textContent.replace(/\s+/g, ' ').trim() : 'Slide ' + (i + 1);
+    b.addEventListener('click', function () { if (allMode) slides[i].scrollIntoView(); else show(i); });
+    item.appendChild(b);
+    group.lastChild.appendChild(item);
+    listItems.push(b);
+  });
+  function markList(n) {
+    listItems.forEach(function (b, i) { if (i === n) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    var body = list.querySelector('.sl-body'), b = listItems[n];
+    if (list.hidden || !b) return;
+    var top = b.offsetTop - body.offsetTop;  /* scroll the list only, never the page */
+    if (top < body.scrollTop || top + b.offsetHeight > body.scrollTop + body.clientHeight) body.scrollTop = top - body.clientHeight / 2;
+  }
+  function setList(open, remember) {
+    list.hidden = !open;
+    document.body.classList.toggle('list-open', open);
+    listBtn.setAttribute('aria-pressed', String(open));
+    if (remember) { try { localStorage.setItem('deck-slidelist', open ? 'open' : 'closed'); } catch (ignored) { /* storage may be off */ } }
+    markList(idx);
+    if (!allMode) { fitCode(idx); update(idx, true); }  /* the page got narrower or wider */
+    schedule();
+  }
+  var listPref = null;
+  try { listPref = localStorage.getItem('deck-slidelist'); } catch (ignored) { /* storage may be off */ }
+  listBtn.addEventListener('click', function () { setList(list.hidden, true); });
+  list.querySelector('.sl-close').addEventListener('click', function () { setList(false, true); listBtn.focus(); });
+
   /* ---------- navigation ---------- */
   function show(n, fromHash, silent) {
     n = Math.max(0, Math.min(total - 1, n));
@@ -422,13 +469,7 @@
     });
     slides.forEach(function (s, i) { s.classList.toggle('on', i === n); if (i !== n) s.classList.remove('play'); });
     fitCode(n);
-    var ch = slides[n].getAttribute('data-chapter');
-    railBtns.forEach(function (b) {
-      if (b.getAttribute('data-ch') === ch) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
-    });
-    railBtns.forEach(function (b) {  /* code-stop chips under their commit */
-      if (b.classList.contains('rcs') && parseInt(b.getAttribute('data-goto'), 10) === n + 1) b.setAttribute('aria-current', 'page');
-    });
+    markList(n);
     curEl.textContent = String(n + 1);
     barFill.style.width = ((n + 1) / total * 100) + '%';
     bar.setAttribute('aria-valuenow', String(n + 1));
@@ -446,12 +487,6 @@
   function prev() { if (!allMode) show(idx - 1); }
   prevBtn.addEventListener('click', prev);
   nextBtn.addEventListener('click', next);
-  railBtns.forEach(function (b) {
-    b.addEventListener('click', function () {
-      var g = parseInt(b.getAttribute('data-goto'), 10) - 1;
-      if (allMode) slides[g].scrollIntoView(); else show(g);
-    });
-  });
   allBtn.addEventListener('click', function () {
     allMode = !allMode;
     document.body.classList.toggle('all', allMode);
@@ -477,6 +512,8 @@
     if (m && !allMode) show(parseInt(m[1], 10) - 1, true);
   });
   var start = /^slide-(\d+)$/.exec((location.hash || '').replace('#', ''));
-  show(start ? parseInt(start[1], 10) - 1 : 0, true);
+  idx = start ? Math.max(0, Math.min(total - 1, parseInt(start[1], 10) - 1)) : 0;
+  setList(listPref ? listPref === 'open' : window.innerWidth >= 1600, false);
+  show(idx, true);
   loaded = true;
 })();

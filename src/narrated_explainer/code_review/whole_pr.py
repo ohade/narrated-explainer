@@ -11,8 +11,6 @@ def pr_badge(status):
 
 
 class WholePRDeck(Deck):
-    rail_label = 'Runtime sections and final-head code stops'
-
     def stop_metadata(self, st):
         return dict(chapter=st['chapter'],
                     attrs='data-commit="0" data-code="%d" data-stop="%s"' % (st['slide'], html.escape(st['id'])),
@@ -29,9 +27,6 @@ class WholePRDeck(Deck):
             html.escape(identity), self.o.stop_num(identity), self.c.FLOW.index(identity)+1, esc(identity))
             for identity in st.get('links', []))
         return body.replace('</aside>', '<div class="stoplinks">'+links+'</div></aside>')
-
-    def chapter_of(self, kind, n):
-        return self.by_slide[n]['chapter'] if kind == 'cs' else super().chapter_of(kind, n)
 
     def tree_html(self, sha, path=None):
         pr = self.tree['pr']
@@ -55,29 +50,10 @@ class WholePRDeck(Deck):
         out.append('</ul></div></nav>')
         return '\n'.join(out)
 
-    def rail(self):
-        first = {}
-        for index,(kind,number) in enumerate(self.o.items):
-            first.setdefault(self.chapter_of(kind,number), index+1)
-        by_id = {stop['id']:stop for stop in self.c.STOPS}
-        out = []
-        for chapter,name in enumerate(self.c.CHAPTERS,1):
-            if chapter not in first:
-                continue
-            chips = []
-            for position,identity in enumerate(self.c.FLOW,1):
-                stop = by_id[identity]
-                if stop['chapter'] == chapter:
-                    chips.append('<button type="button" class="rcs" data-goto="%d" title="%s · %s">%d</button>' % (
-                        self.o.stop_num(identity), html.escape(stop['section']), html.escape(identity), position))
-            out.append('<li><button type="button" class="rch" data-goto="%d" data-ch="%d">%s</button><span class="rstops">%s</span></li>' % (
-                first[chapter],chapter,esc(name),''.join(chips)))
-        return '\n'.join(out)
-
     def legend_slide(self):
         overview = self.c.OVERVIEW
         number = self.o.num[('ov',1)]
-        # the legend opens the code review: the rail underlines the chapter of the first stop, not the deck's first chapter
+        # the legend opens the code review: the slide list files it under the chapter of the first stop, not the deck's first chapter
         chapter = next(stop['chapter'] for stop in self.c.STOPS if stop['id'] == self.c.FLOW[0])
         return '\n'.join([
             '<section class="slide cs lgs" id="slide-%d" data-slide="%d" data-chapter="%d" data-code="1">' % (number,number,chapter),

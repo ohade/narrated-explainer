@@ -1,20 +1,13 @@
 
 
 /* ================= deck chrome for this deck ================= */
-.rail { gap: var(--s-1) var(--s-4); }
-.rail li { --c: var(--sb-sky); }
-.rail button { font-size: 16px; }
-.rail button code { font-size: 15px; }
 .slide[data-chapter] { --c: var(--sb-sky); }
 .slide h2 { font-size: clamp(26px, 2.1vw, 34px); margin: 0 0 var(--s-3); text-wrap: balance; }
 .slide .chap { font-size: 18px; margin: 0 0 var(--s-1); }
 .slide .leadrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3) var(--s-5); margin: 0 0 var(--s-3); }
 .slide .leadtxt { flex: 1 1 30rem; min-width: 0; }
 .slide .leadtxt p { font-size: 20px; line-height: 1.5; margin: 0; }
-.btnrow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
-.btnrow .btn { font-size: 16px; padding: var(--s-1) var(--s-4); }
 .cuecount { font-family: var(--font-num); font-size: 16px; font-weight: 700; color: var(--ink-2); min-width: 8.5em; text-align: center; }
-body:not(.all) .slide.on { min-height: 0; }
 
 /* ================= code-stop layout ================= */
 .codecols { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 3fr); gap: var(--s-4); align-items: start; direction: ltr; }
