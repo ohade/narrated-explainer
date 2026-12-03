@@ -131,6 +131,8 @@ class Deck:
                 stack.append(e)
             c = cls_at.get(p, 'p')
             t = esc(src[p:q])
+            if c == 'p':  # a long call chain wraps after a dot, never inside a name
+                t = t.replace('.', '.<wbr>')
             out.append(t if c in ('ws', 'id', 'p') else '<span class="t-%s">%s</span>' % (c, t))
         while stack:
             out.append('</i>')
@@ -386,6 +388,8 @@ class Deck:
 
 # ---------------------------------------------------------------- module-level helpers
 def dedent(rows):
+    # tabs become 4 spaces first: the common indent and the hanging indent both count spaces
+    rows = [(no, s.expandtabs(4)) for no, s in rows]
     ind = min(len(s) - len(s.lstrip(' ')) for _, s in rows if s.strip())
     return [(no, s[ind:] if s.strip() else '') for no, s in rows]
 

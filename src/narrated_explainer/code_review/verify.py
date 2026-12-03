@@ -40,6 +40,7 @@ def check_panel(repo, ref, path, rows, ranges=None, indent=None):
     git_rows = _git_lines(repo, ref, path)
     if git_rows is None:
         return ['%s: %s does not exist at %s' % (path, path, ref[:8])]
+    git_rows = [row.expandtabs(4) for row in git_rows]  # the renderer shows tabs as 4 spaces (render.dedent)
     problems = []
     nos = [n for n, _ in rows]
     if ranges is not None:
@@ -341,7 +342,7 @@ def run(pr_dir):
             want_after = [n for a, b in item['after'] for n in range(a, b + 1)]
             lines_b = pin.lines_at(bsha, bpath)
             lines_a = pin.lines_at(st['sha'], st['path'])
-            shown = [lines_b[n - 1] for n, _ in before] + [lines_a[n - 1] for n, _ in after]
+            shown = [s.expandtabs(4) for s in [lines_b[n - 1] for n, _ in before] + [lines_a[n - 1] for n, _ in after]]
             k = min((len(s) - len(s.lstrip(' ')) for s in shown if s.strip()), default=0)
             probs += ['slide %s before: %s' % (num, p) for p in check_panel(pin.repo, pin.full(bsha), bpath, before, branges, indent=k)]
             probs += ['slide %s after: %s' % (num, p) for p in check_panel(pin.repo, pin.full(st['sha']), st['path'], after, item['after'], indent=k)]

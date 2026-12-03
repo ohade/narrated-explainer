@@ -151,3 +151,13 @@ def test_whole_pr_legend_names_every_commit_and_gives_each_row_a_cue(project):
         assert 'data-cue="%s"' % cue in legend, 'legend row for cue %s' % cue
     assert '<li data-cue="planned">Planned call stops: unchanged code, an arrow where a call goes.</li>' in legend
     assert verify.run(root) == 0
+
+
+def test_whole_pr_legend_belongs_to_the_first_code_stop_chapter(project):
+    root,values,review = project
+    build.build(root)
+    raw = (root / 'deck.html').read_text()
+    head = raw[raw.index('<section class="slide cs lgs'):]
+    head = head[:head.index('>')]
+    first = next(stop for stop in values['STOPS'] if stop['id'] == values['FLOW'][0])
+    assert 'data-chapter="%d"' % first['chapter'] in head, 'legend chapter must be the first stop chapter: %s' % head

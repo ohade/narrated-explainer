@@ -77,8 +77,10 @@ class WholePRDeck(Deck):
     def legend_slide(self):
         overview = self.c.OVERVIEW
         number = self.o.num[('ov',1)]
+        # the legend opens the code review: the rail underlines the chapter of the first stop, not the deck's first chapter
+        chapter = next(stop['chapter'] for stop in self.c.STOPS if stop['id'] == self.c.FLOW[0])
         return '\n'.join([
-            '<section class="slide cs lgs" id="slide-%d" data-slide="%d" data-chapter="1" data-code="1">' % (number,number),
+            '<section class="slide cs lgs" id="slide-%d" data-slide="%d" data-chapter="%d" data-code="1">' % (number,number,chapter),
             '<audio preload="auto" src="data:audio/mpeg;base64,%s"></audio>' % self.b64(number),
             self.el('p',self.c.META['legend_chap'],'chap'), self.el('h2',overview['head']),
             '<div class="leadrow"><div class="leadtxt">%s</div>%s</div>' % (self.el('p',overview['text']),shell.ctl_row()),
