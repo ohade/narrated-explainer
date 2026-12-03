@@ -8,6 +8,7 @@ import sys
 
 import pytest
 
+from narrated_explainer.browsers import find_headless_chromium
 from narrated_explainer.deck.checks import bilingual, design, slides
 
 
@@ -17,11 +18,9 @@ DECK = ROOT / "src/narrated_explainer/deck"
 
 @pytest.fixture
 def chrome():
-    candidates = sorted((Path.home() / "Library/Caches/ms-playwright").glob(
-        "chromium_headless_shell-*/chrome-headless-shell-mac-arm64/chrome-headless-shell"
-    ))
-    assert candidates, "cached headless Chromium is required"
-    return candidates[-1]
+    binary = find_headless_chromium()
+    assert binary, "cached headless Chromium is required"
+    return binary
 
 
 @pytest.fixture

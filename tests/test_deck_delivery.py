@@ -7,6 +7,8 @@ import sys
 
 import pytest
 
+from narrated_explainer.browsers import find_headless_chromium
+
 ROOT = Path(__file__).resolve().parents[1]
 CHECKS = ROOT / "src/narrated_explainer/deck/checks"
 
@@ -73,10 +75,9 @@ def test_delivery_is_default_and_does_not_downgrade(deck):
 def test_independent_checker_self_tests_use_packaged_fixture():
     assert (CHECKS / "bilingual.py").is_file(), "public bilingual checker must be packaged"
     assert (CHECKS / "design.py").is_file(), "public design checker must be packaged"
-    chrome_candidates = sorted((Path.home() / "Library/Caches/ms-playwright").glob(
-        "chromium_headless_shell-*/chrome-headless-shell-mac-arm64/chrome-headless-shell"))
-    assert chrome_candidates, "existing cached headless Chromium is required"
-    for module, arguments in (("design", []), ("bilingual", ["--chrome", str(chrome_candidates[-1])])):
+    chrome = find_headless_chromium()
+    assert chrome, "existing cached headless Chromium is required"
+    for module, arguments in (("design", []), ("bilingual", ["--chrome", str(chrome)])):
         command = [sys.executable, "-m", f"narrated_explainer.deck.checks.{module}",
                    "--self-test", *arguments]
         result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=240)

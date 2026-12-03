@@ -1,10 +1,10 @@
 """Paused cue buttons must cross encoded-media timestamp rounding boundaries."""
 import base64
-from pathlib import Path
 import subprocess
 
 from playwright.sync_api import sync_playwright
 
+from narrated_explainer.browsers import find_headless_chromium
 from narrated_explainer.deck import shell
 
 
@@ -24,11 +24,10 @@ def test_paused_buttons_reach_decimal_cues_without_skipping_close_next_cue(tmp_p
     page_path = tmp_path / 'deck.html'
     page_path.write_text(shell.page('Cue steps', [section], shell.build_css(),
                                     shell.build_js(), cues={'1':spec}))
-    browsers = sorted((Path.home() / 'Library/Caches/ms-playwright').glob(
-        'chromium_headless_shell-*/chrome-headless-shell-mac-arm64/chrome-headless-shell'))
-    assert browsers, 'cached headless Chromium required'
+    chromium = find_headless_chromium()
+    assert chromium, 'cached headless Chromium required'
     with sync_playwright() as driver:
-        browser = driver.chromium.launch(executable_path=str(browsers[-1]), headless=True,
+        browser = driver.chromium.launch(executable_path=str(chromium), headless=True,
                                         args=['--disable-background-networking'])
         try:
             page = browser.new_page()

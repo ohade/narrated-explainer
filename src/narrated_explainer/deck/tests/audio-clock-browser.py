@@ -7,6 +7,7 @@ import wave
 
 from playwright.sync_api import sync_playwright
 
+from narrated_explainer.browsers import find_headless_chromium
 from narrated_explainer.deck import shell
 
 
@@ -134,13 +135,12 @@ def exercise(browser, path, width, height, reduced):
 
 
 def main():
-    candidates = sorted((Path.home() / "Library/Caches/ms-playwright").glob(
-        "chromium_headless_shell-*/chrome-headless-shell-mac-arm64/chrome-headless-shell"))
-    assert candidates, "cached headless Chromium required"
+    chromium = find_headless_chromium()
+    assert chromium, "cached headless Chromium required"
     with TemporaryDirectory() as directory, sync_playwright() as playwright:
         path = Path(directory) / "fixture.html"
         path.write_text(fixture(), encoding="utf-8")
-        browser = playwright.chromium.launch(executable_path=str(candidates[-1]), headless=True,
+        browser = playwright.chromium.launch(executable_path=str(chromium), headless=True,
                                              args=["--disable-background-networking"])
         try:
             for width, height in ((1600, 1000), (1440, 900)):
