@@ -135,3 +135,19 @@ def test_exceptional_history_requires_pinned_ref_and_visible_label(project):
     raw = (root / 'deck.html').read_text()
     assert 'Historical context: original write' in raw
     assert verify.run(root) == 0
+
+
+def test_whole_pr_legend_names_every_commit_and_gives_each_row_a_cue(project):
+    root,values,review = project
+    values['OVERVIEW']['legend_extra'] = [('planned','Planned call stops: unchanged code, an arrow where a call goes.')]
+    write_content(root,values)
+    build.build(root)
+    raw = (root / 'deck.html').read_text()
+    legend = raw[raw.index('class="slide cs lgs'):]
+    legend = legend[:legend.index('</section>')]
+    for _,sha,_,what,_,_ in values['COMMITS']:
+        assert '<li><code>%s</code> %s</li>' % (sha,what) in legend, 'legend must name commit %s' % sha
+    for cue in ('range','add','arrow','spot','card','step','planned'):
+        assert 'data-cue="%s"' % cue in legend, 'legend row for cue %s' % cue
+    assert '<li data-cue="planned">Planned call stops: unchanged code, an arrow where a call goes.</li>' in legend
+    assert verify.run(root) == 0

@@ -29,6 +29,12 @@
     var ctl = document.querySelector('.deckctl'), top = cols.getBoundingClientRect().top + window.scrollY;
     var avail = Math.max(288, Math.floor(window.innerHeight - (ctl ? ctl.offsetHeight : 0) - top - 16));
     var lead = panel.getBoundingClientRect().top - cols.getBoundingClientRect().top;
+    setCodeRoom(s, avail, lead);
+    /* margins and padding below the code (the control bar's, the page's) differ per deck: give back what still overflows */
+    var over = document.documentElement.scrollHeight - window.innerHeight;
+    if (over > 0) setCodeRoom(s, Math.max(288, avail - over), lead);
+  }
+  function setCodeRoom(s, avail, lead) {
     s.style.setProperty('--treeh', avail + 'px');
     s.style.setProperty('--codeh', Math.max(288, Math.floor(avail - lead)) + 'px');
   }
@@ -128,35 +134,51 @@
     markFile(s, targets);
     var cc = s.querySelector('.cuecount');
     if (cc) cc.textContent = k < 0 ? 'start · ' + list.length + ' cues' : 'cue ' + (k + 1) + ' of ' + list.length;
-    scrollToCue(s, targets, !!t.arrow, k < 0);
+    scrollToCue(s, targets, focus.map(function (n) { return rows[n]; }).filter(Boolean), !!t.arrow, k < 0);
     resetFades(i, k);
     draw(i);
   }
 
   /* vertical only: stop on a whole row, with the whole target range (and its arrow lane) in view */
-  function scrollToCue(s, rowEls, lane, home) {
+  function scrollToCue(s, rowEls, focusEls, lane, home) {
     var panel = s.querySelector('.codepanel');
     if (!panel || !s.getClientRects().length) return;
     panel.scrollLeft = 0;
     if (home) { panel.scrollTop = 0; return; }
     if (!rowEls.length) return;
     var body = panel.querySelector('.codebody'), br = body.getBoundingClientRect();
+    var all = rowSpan(rowEls, br, lane);
+    var H = panel.clientHeight, max = panel.scrollHeight - H;
+    if (max <= 1) { panel.scrollTop = 0; return; }
+    var want = all.top - Math.max(24, (H - (all.bot - all.top)) / 2), cands = [0];
+    [].forEach.call(body.querySelectorAll('.ln, .lane'), function (l) { cands.push(l.getBoundingClientRect().top - br.top); });
+    cands.push(max);  /* the very end: a wrapped last row rarely starts on a whole-row stop */
+    var best = nearestFit(cands, max, all, H, want);
+    if (best === null && focusEls.length) {
+      /* a lit range taller than the panel: keep the framed or arrowed line in view, centred, but never past the range's end */
+      var f = rowSpan(focusEls, br, lane);
+      var centred = Math.min(f.top - Math.max(24, (H - (f.bot - f.top)) / 2), all.bot + 24 - H);
+      best = nearestFit(cands, max, f, H, Math.max(want, centred));
+    }
+    if (best === null) best = cands.reduce(function (f, c) { return c <= max + 0.5 && c <= all.top + 0.5 ? Math.max(f, c) : f; }, 0);
+    panel.scrollTop = best;
+  }
+  function rowSpan(els, br, lane) {
     var top = 1e9, bot = -1e9;
-    rowEls.forEach(function (r) {
+    els.forEach(function (r) {
       var q = r.getBoundingClientRect();
       top = Math.min(top, q.top - br.top); bot = Math.max(bot, q.bottom - br.top);
     });
-    if (lane) top -= LANE;
-    var H = panel.clientHeight, max = panel.scrollHeight - H;
-    if (max <= 1) { panel.scrollTop = 0; return; }
-    var want = top - Math.max(24, (H - (bot - top)) / 2), best = null, fall = 0, cands = [0];
-    [].forEach.call(body.querySelectorAll('.ln, .lane'), function (l) { cands.push(l.getBoundingClientRect().top - br.top); });
+    return { top: lane ? top - LANE : top, bot: bot };
+  }
+  /* the row top nearest `want` that shows the whole span, or null when no row top does */
+  function nearestFit(cands, max, span, H, want) {
+    var best = null;
     cands.forEach(function (c) {
-      if (c > max + 0.5 || c > top + 0.5) return;
-      fall = Math.max(fall, c);
-      if (c + H >= bot - 0.5 && (best === null || Math.abs(c - want) < Math.abs(best - want))) best = c;
+      if (c > max + 0.5 || c > span.top + 0.5 || c + H < span.bot - 0.5) return;
+      if (best === null || Math.abs(c - want) < Math.abs(best - want)) best = c;
     });
-    panel.scrollTop = best === null ? fall : best;
+    return best;
   }
 
   /* ---------- overlay: measured after layout, drawn in SVG user space ---------- */
@@ -248,6 +270,19 @@
     if (ro) { ro.observe(p); ro.observe(p.querySelector('.codebody')); }
   });
   window.addEventListener('resize', function () { if (!allMode) { fitCode(idx); update(idx, true); } schedule(); });
+  /* the header and lead text above the code can wrap to more lines (late fonts, the play button's label): refit */
+  var aboveRo = window.ResizeObserver ? new ResizeObserver(function () { if (!allMode) { fitCode(idx); update(idx, true); } }) : null;
+  if (aboveRo) {
+    var deckHead = document.querySelector('.deckhead');
+    if (deckHead) aboveRo.observe(deckHead);
+    slides.forEach(function (s) {
+      var cols = s.querySelector('.codecols');
+      if (!cols) return;
+      [].forEach.call(s.children, function (el) {
+        if (!el.contains(cols) && (el.compareDocumentPosition(cols) & Node.DOCUMENT_POSITION_FOLLOWING)) aboveRo.observe(el);
+      });
+    });
+  }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
 
   /* ---------- decorative fades: paused Web Animations driven by media time ---------- */

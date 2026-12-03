@@ -82,10 +82,17 @@ class WholePRDeck(Deck):
             '<audio preload="auto" src="data:audio/mpeg;base64,%s"></audio>' % self.b64(number),
             self.el('p',self.c.META['legend_chap'],'chap'), self.el('h2',overview['head']),
             '<div class="leadrow"><div class="leadtxt">%s</div>%s</div>' % (self.el('p',overview['text']),shell.ctl_row()),
-            '<ul class="legend"><li>Green strip: lines added in the PR.</li>'
-            '<li>Red arrow or frame: the code the voice names now.</li>'
-            '<li>Cyan bar: the statement being explained.</li>'
-            '<li>Side card: why, example or result.</li>'
-            '<li>Previous cue and Next cue: step with narration paused.</li></ul>',
+            '<div class="ovgrid"><div class="ovmain">',
+            '<ul class="legend legend-text"><li data-cue="add">Green strip: lines added in the PR.</li>'
+            '<li data-cue="arrow">Red arrow or frame: the code the voice names now.</li>'
+            '<li data-cue="spot">Cyan bar: the statement being explained.</li>'
+            '<li data-cue="card">Side card: why, example or result.</li>'
+            '<li data-cue="step">Previous cue and Next cue: step with narration paused.</li>%s</ul>' % ''.join(
+                '<li data-cue="%s">%s</li>' % (html.escape(cue), html.escape(text))
+                for cue,text in overview.get('legend_extra',[])),
             '<p>The tree shows the net PR comparison. Badges mean modified, added or deleted in the PR. '
-            'The purple row follows the current source file.</p>', '</section>\n'])
+            'The purple row follows the current source file.</p></div>',
+            '<div class="ovside commits" data-cue="range"><p class="commits-h">Commits, oldest first</p><ol>%s</ol></div></div>' % ''.join(
+                '<li><code>%s</code> %s</li>' % (html.escape(sha), html.escape(what))
+                for _,sha,_,what,_,_ in self.c.COMMITS),
+            '</section>\n'])
