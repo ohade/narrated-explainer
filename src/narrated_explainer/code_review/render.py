@@ -25,6 +25,13 @@ GLYPH = {'M': '<path d="M10.6 2.4a1.2 1.2 0 0 1 1.7 0l1.3 1.3a1.2 1.2 0 0 1 0 1.
          'A': '<path d="M7 3h2v4h4v2H9v4H7V9H3V7h4z"/>',
          'D': '<path d="M3 7h10v2H3z"/>'}
 WORD = {'M': 'modified', 'A': 'added', 'D': 'deleted'}
+
+
+def added_key(panel, label):
+    """The key that explains the green added-line strips in a code panel."""
+    if 'class="ln add' not in panel:
+        return ''
+    return '<span class="addkey"><i aria-hidden="true">+</i> %s</span>' % label
 FOLDER = '<svg class="ft-ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.5 3h4.6l1.6 1.7h6.8V13h-13z"/></svg>'
 
 
@@ -279,8 +286,8 @@ class Deck:
             '<div class="codecols">',
             self.tree_html(st['sha'], st['path']),
             '<div class="codemain">',
-            '<div class="crumbrow"><span class="crumbtxt">%s</span><span class="chip">%s</span><span class="addkey"><i aria-hidden="true">+</i> %s</span></div>' % (
-                esc(crumb0), st['sha'], meta['added']),
+            '<div class="crumbrow"><span class="crumbtxt">%s</span><span class="chip">%s</span>%s</div>' % (
+                esc(crumb0), st['sha'], added_key(p, meta['added'])),
             p,
             '</div>',
             self.side(st),

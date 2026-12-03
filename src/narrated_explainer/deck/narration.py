@@ -6,6 +6,12 @@ import subprocess
 import wave
 
 from ..engines.captioned import synthesize
+from ..speech import spoken_text
+
+
+def speak(text: str, voice: str, kokoro: str, speed: float):
+    """Record one narration text, after the shared respellings, with word timings."""
+    return synthesize(spoken_text(text), voice, kokoro, speed)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -21,7 +27,7 @@ def main(argv: list[str] | None = None) -> int:
     out.mkdir(exist_ok=True)
     total = 0.0
     for slide in sorted(narration, key=int):
-        speech = synthesize(narration[slide], args.voice, args.kokoro, args.speed)
+        speech = speak(narration[slide], args.voice, args.kokoro, args.speed)
         with wave.open(str(speech.wav_path), "rb") as clip:
             seconds = clip.getnframes() / clip.getframerate()
         mp3 = out / f"slide-{slide}.mp3"
