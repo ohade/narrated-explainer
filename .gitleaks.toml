@@ -4,6 +4,8 @@ title = "Narrated Explainer public release checks"
 # Whisper tokenizer SHA-256 and 12 reproducible narration cache hashes as keys.
 # The tokenizer bytes match the pinned upstream revision. Each cache hash
 # recomputes from the shipped engine, voice, speed and spoken text via clip_key.
+# 2026-12-03, approved by Ohad: two more cache hashes (fan-out, a-answers) changed when
+# commit e152244 respelled a lone capital A; their old values stay because history holds them.
 # Only these exact public digest values are exempt; no rule, path or commit is skipped.
 # Gitleaks 8.30.1 README documents inheriting defaults and rule-specific allowlists.
 [extend]
@@ -29,4 +31,6 @@ id = "generic-api-key"
     '''^1d1fb82aef1cd86b9b8e25560fc7ed46bf98c662bc6bb85297842925684ebb2e$''',
     '''^13a0b9d3d8b4ec192cfbd54276c76c4613b232f325d5c5a060c75eb42e34d294$''',
     '''^bc23d33d08657e51da6621b80613d68534417d83d0fb26fb120ea17c499c3984$''',
+    '''^6f2c9b775520a0c8c2a914900cda8c6b94135e303696826dfc5e3cb760d3d445$''',
+    '''^bc7b95570d321abf29f3a9d83117032f51f80bc8bebee8abf8eabf0e60a44471$''',
   ]
