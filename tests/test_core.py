@@ -29,8 +29,8 @@ def folder(tmp_path, story):
 
 
 def test_spoken_rules_and_whole_words():
-    assert spoken_text("✓ API & APIs wait 200 ms at 50%.", {"API": "A P I"}) == "A P I and APIs wait 200 milliseconds at 50 percent."
-    assert spoken_text("ignored ✓", {"API": "A P I"}, "API & 2 ms") == "A P I and 2 milliseconds"
+    assert spoken_text("✓ API & APIs wait 200 ms at 50%.", {"API": "A P I"}) == "A. P I and APIs wait 200 milliseconds at 50 percent."
+    assert spoken_text("ignored ✓", {"API": "A P I"}, "API & 2 ms") == "A. P I and 2 milliseconds"
 
 
 def test_built_in_pronunciations_yield_to_the_story():
