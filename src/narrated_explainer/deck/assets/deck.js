@@ -95,7 +95,10 @@
       el.classList.toggle('cue-from', k >= 0 && pos[el.getAttribute('data-from')] <= k);
     });
     [].forEach.call(s.querySelectorAll('[data-at]'), function (el) {
+      var wasHidden = el.hidden;
       el.hidden = !(k >= 0 && el.getAttribute('data-at').split(' ').indexOf(id) >= 0);
+      // the side column scrolls inside the code column's height, so bring a newly shown card into view
+      if (wasHidden && !el.hidden && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
       var af = el.getAttribute('data-after-from');
       if (af) el.classList.toggle('after-on', k >= 0 && pos[af] <= k);
     });

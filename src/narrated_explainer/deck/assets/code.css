@@ -122,6 +122,12 @@ body:not(.all) .slide.on { min-height: 0; }
 
 /* identifiers inside small cards keep the 15px floor (the kit's bdi.tech.id is .9em) */
 .side bdi.tech.id, .side code, .ovtable code, .ovtable bdi.tech.id { font-size: max(15px, 1em); }
+/* long identifiers in side cards and lead text wrap instead of widening the page (the base report keeps .tech on one line) */
+.slide .side bdi.tech, .slide .side code, .slide .leadtxt bdi.tech, .slide .leadtxt code { white-space: normal; overflow-wrap: anywhere; }
+.side .sd-item > * { min-width: 0; }
+/* before/after code keeps the 16px code floor */
+.slide .ba-code { font-size: 16px; line-height: 23px; }
+.slide .ba-code .ln { min-height: 23px; }
 @media (max-width: 1100px) { .codecols, .ovgrid { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) {
   .slide *, .slide *::before, .slide *::after { animation: none !important; transition: none !important; }

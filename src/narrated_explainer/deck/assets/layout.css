@@ -12,6 +12,13 @@
 /* ================= code stops: tree | code | review notes ================= */
 .slide.cs { --codeh: max(18rem, calc(100vh - 21.5rem)); }  /* deck.js fitCode() sets --codeh and --treeh to the room left above the controls */
 .slide.cs .codecols { grid-template-columns: 15.5rem minmax(0, 1fr) minmax(0, 20rem); gap: var(--s-4); }
+/* side cards never grow the page: the side column scrolls inside the code column's height */
+.slide.cs .codecols > .side { max-height: calc(var(--codeh) + 2.75rem); overflow-y: auto; overscroll-behavior: contain; }
+/* a before/after card needs width: while one shows, the side column takes the file tree's place */
+@media (min-width: 1101px) {
+  .slide.cs .codecols:has(.sd-ba:not([hidden])) { grid-template-columns: 0 minmax(0, 1fr) minmax(0, 35.5rem); }
+  .slide.cs .codecols:has(.sd-ba:not([hidden])) > .ftree { visibility: hidden; }
+}
 .slide.cs .codepanel { max-height: var(--codeh); }
 .ftree { min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; max-height: var(--treeh, var(--codeh)); padding: var(--s-2) 0 var(--s-1);
   background: var(--dr-bg); color: var(--dr-fg); border: 1px solid var(--dr-sel); border-radius: var(--r-lg); }
@@ -27,6 +34,7 @@
 .ft-ic { flex: none; width: 16px; height: 16px; fill: var(--dr-card-edge); }
 .ft-dir { color: var(--dr-muted); }
 .ft-row.ft-dim { color: var(--ft-dim); }
+.ft-row.ft-context { display: block; overflow: hidden; text-overflow: ellipsis; }
 .ft-file.ft-on { color: var(--dr-fg); font-weight: 700; }
 .ft-b { position: relative; flex: none; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 3px; color: var(--dr-bg); }
 .ft-b svg { width: 12px; height: 12px; fill: currentColor; }
