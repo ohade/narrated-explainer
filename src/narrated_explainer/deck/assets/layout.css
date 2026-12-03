@@ -1,6 +1,6 @@
 
 /* ================= code stops: tree | code | review notes ================= */
-.slide.cs { --codeh: max(18rem, calc(100vh - 21.5rem)); }  /* deck.js fitCode() sets --codeh and --treeh to the room left above the controls */
+.slide.cs { --codeh: max(18rem, calc(100vh - 15rem)); }  /* until deck.js fitCode() sets --codeh and --treeh to the room left above the window's bottom edge */
 .slide.cs .codecols { grid-template-columns: 15.5rem minmax(0, 1fr) minmax(0, 20rem); gap: var(--s-4); }
 /* side cards never grow the page: the side column scrolls inside the code column's height */
 .slide.cs .codecols > .side { max-height: calc(var(--codeh) + 2.75rem); overflow-y: auto; overscroll-behavior: contain; }

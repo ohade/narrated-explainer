@@ -43,7 +43,7 @@ body.all .slide { padding-block: var(--s-6); border-block-end: 2px solid var(--h
 .btnrow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
 body:not(.all) .slide.on .btnrow { position: fixed; inset-block-start: var(--s-5); inset-inline-start: 0; z-index: 10;
   width: var(--rail-w); flex-direction: column; flex-wrap: nowrap; }
-body:not(.all) .slide.on .btnrow .cuecount { min-width: 0; width: 100%; font-size: 13px; line-height: 1.25; text-align: center; white-space: pre-line; }
+body:not(.all) .slide.on .btnrow .cuecount { min-width: 0; width: 100%; font-size: 15px; line-height: 1.25; text-align: center; white-space: pre-line; }
 
 /* keys: raised caps that sink 2px while held; a toggle that is on stays down */
 .key { position: relative; flex: none; display: inline-grid; place-items: center; box-sizing: border-box; width: 44px; height: 44px; padding: 0;
@@ -64,12 +64,13 @@ body:not(.all) .slide.on .btnrow .cuecount { min-width: 0; width: 100%; font-siz
 .key .ic-pause, .key .ic-mute, .key.pp[aria-pressed="true"] .ic-play, .key.narrbtn[aria-pressed="false"] .ic-sound { display: none; }
 .key.pp[aria-pressed="true"] .ic-pause, .key.narrbtn[aria-pressed="false"] .ic-mute { display: block; }
 .key.narrbtn[aria-pressed="false"] { color: var(--ink-2); }
-/* the name shows beside the key on hover and keyboard focus */
+/* the name shows beside the key on hover and keyboard focus; until then it takes no room, so it never widens the page */
 .key::after { content: attr(aria-label); position: absolute; inset-block-start: 50%; inset-inline-start: calc(100% + 12px); z-index: 20;
   translate: 0 -50%; padding: 4px 10px; border-radius: 6px; background: var(--ink); color: var(--surface-page);
-  font: 600 14px/1.3 var(--font-ui); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 120ms; }
-.key:hover::after, .key:focus-visible::after { opacity: 1; }
-.slidelist .key::after { inset-inline: auto calc(100% + 12px); }
+  font: 600 15px/1.3 var(--font-ui); white-space: nowrap; pointer-events: none; display: none; }
+.key:hover::after, .key:focus-visible::after { display: block; }
+/* keys inline in the all-slides view sit at the page's right edge, like the list's close key: the name goes to their left */
+body.all .btnrow .key::after, .slidelist .key::after { inset-inline: auto calc(100% + 12px); }
 @media (prefers-reduced-motion: reduce) {
   .key { transition: none; }
   .key:active, .key[aria-pressed="true"] { transform: none; }
@@ -82,7 +83,7 @@ body:not(.all) .slide.on .btnrow .cuecount { min-width: 0; width: 100%; font-siz
 .sl-head { display: flex; align-items: center; justify-content: space-between; padding: var(--s-3) var(--s-4); border-block-end: 1px solid var(--hairline); }
 .sl-h { margin: 0; font-size: 18px; font-weight: 800; }
 .sl-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--s-1) var(--s-3) var(--s-5); }
-.sl-ch { margin: var(--s-4) var(--s-2) var(--s-1); font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+.sl-ch { margin: var(--s-4) var(--s-2) var(--s-1); font-size: 15px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); }
 .sl-group ol { list-style: none; margin: 0; padding: 0; }
 .sl-group li { margin: 0; }
 .sl-group button { display: grid; grid-template-columns: 2.2em minmax(0, 1fr); gap: var(--s-2); align-items: start; box-sizing: border-box; width: 100%;
@@ -90,7 +91,7 @@ body:not(.all) .slide.on .btnrow .cuecount { min-width: 0; width: 100%; font-siz
   background: none; border: 0; border-radius: 8px; cursor: pointer; }
 .sl-group button:hover { background: var(--surface-sunken); }
 .sl-group button[aria-current="page"] { background: var(--surface-sunken); font-weight: 700; box-shadow: inset 3px 0 0 var(--info-fg); }
-.sl-n { font-family: var(--font-num); font-size: 13px; font-weight: 700; line-height: 20px; text-align: center; border-radius: 4px;
+.sl-n { font-family: var(--font-num); font-size: 15px; font-weight: 700; line-height: 22px; text-align: center; border-radius: 4px;
   color: var(--ink-2); background: var(--surface-sunken); }
 .sl-group button[aria-current="page"] .sl-n { color: var(--surface-page); background: var(--info-fg); }
 .sl-t { min-width: 0; overflow-wrap: anywhere; }
@@ -107,7 +108,7 @@ body.all .sources { display: block; }
 .sources ul { font-size: 17px; }
 @media (max-width: 900px) { .cols { grid-template-columns: 1fr; } }
 @media print {
-  .page { padding: 0; }
+  .page, body.list-open .page { padding: 0; }
   .progress, .deckctl, .slidelist, .btnrow { display: none; }
   .slide { display: block; break-after: page; }
   .sources { display: block; }

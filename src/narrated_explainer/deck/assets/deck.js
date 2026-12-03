@@ -8,7 +8,7 @@
   var bar = document.querySelector('.progress'), barFill = bar.querySelector('i');
   var prevBtn = document.getElementById('prev'), nextBtn = document.getElementById('next');
   var allBtn = document.getElementById('allbtn'), narrBtn = document.getElementById('narrbtn');
-  var listBtn = document.getElementById('listbtn'), list = document.getElementById('slidelist');
+  var slideListBtn = document.getElementById('listbtn'), slideList = document.getElementById('slidelist');
   var audios = slides.map(function (s) { return s.querySelector('audio'); });
   var CUES = {}, MAP = {};
   try { CUES = JSON.parse(document.getElementById('cues').textContent); } catch (ignored) { /* no cues: plain slides */ }
@@ -426,7 +426,7 @@
       name.textContent = CHAPTERS[parseInt(ch, 10) - 1] || (ch ? 'Chapter ' + ch : 'Slides');
       group.appendChild(name);
       group.appendChild(document.createElement('ol'));
-      list.querySelector('.sl-body').appendChild(group);
+      slideList.querySelector('.sl-body').appendChild(group);
     }
     var head = s.querySelector('h1, h2'), item = document.createElement('li'), b = document.createElement('button');
     b.type = 'button';
@@ -441,15 +441,15 @@
   });
   function markList(n) {
     listItems.forEach(function (b, i) { if (i === n) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-    var body = list.querySelector('.sl-body'), b = listItems[n];
-    if (list.hidden || !b) return;
+    var body = slideList.querySelector('.sl-body'), b = listItems[n];
+    if (slideList.hidden || !b) return;
     var top = b.offsetTop - body.offsetTop;  /* scroll the list only, never the page */
     if (top < body.scrollTop || top + b.offsetHeight > body.scrollTop + body.clientHeight) body.scrollTop = top - body.clientHeight / 2;
   }
   function setList(open, remember) {
-    list.hidden = !open;
+    slideList.hidden = !open;
     document.body.classList.toggle('list-open', open);
-    listBtn.setAttribute('aria-pressed', String(open));
+    slideListBtn.setAttribute('aria-pressed', String(open));
     if (remember) { try { localStorage.setItem('deck-slidelist', open ? 'open' : 'closed'); } catch (ignored) { /* storage may be off */ } }
     markList(idx);
     if (!allMode) { fitCode(idx); update(idx, true); }  /* the page got narrower or wider */
@@ -457,17 +457,29 @@
   }
   var listPref = null;
   try { listPref = localStorage.getItem('deck-slidelist'); } catch (ignored) { /* storage may be off */ }
-  listBtn.addEventListener('click', function () { setList(list.hidden, true); });
-  list.querySelector('.sl-close').addEventListener('click', function () { setList(false, true); listBtn.focus(); });
+  slideListBtn.addEventListener('click', function () { setList(slideList.hidden, true); });
+  slideList.querySelector('.sl-close').addEventListener('click', function () { setList(false, true); slideListBtn.focus(); });
 
   /* ---------- navigation ---------- */
+  var RAIL_KEYS = ['pp', 'replay', 'cueprev', 'cuenext'];
+  /* the class of the shown slide's rail key that has focus, or null */
+  function heldRailKey() {
+    var a = document.activeElement;
+    if (allMode || !a || !a.closest || !a.closest('.slide.on .btnrow')) return null;
+    return RAIL_KEYS.filter(function (c) { return a.classList.contains(c); })[0] || 'pp';
+  }
   function show(n, fromHash, silent) {
     n = Math.max(0, Math.min(total - 1, n));
+    var held = n !== idx ? heldRailKey() : null;
     idx = n;
     audios.forEach(function (a, i) {
       if (a && i !== n) { a.pause(); try { a.currentTime = 0; } catch (ignored) { /* not seekable yet */ } }
     });
     slides.forEach(function (s, i) { s.classList.toggle('on', i === n); if (i !== n) s.classList.remove('play'); });
+    if (held) {  /* the new slide's key sits in the same rail spot: keep the keyboard there */
+      var row = slides[n].querySelector('.btnrow'), key = row && (row.querySelector('.' + held) || row.querySelector('.pp'));
+      if (key) key.focus({ preventScroll: true });
+    }
     fitCode(n);
     markList(n);
     curEl.textContent = String(n + 1);

@@ -4,6 +4,8 @@
 // code panel's file, visible in the tree; file count = the count its own header states), code text >= 16px, no
 // horizontal scroll (page, code panel, tree). Playback rules (manual stepping, pause keeps position, Replay restarts from
 // neutral) are tried on one code slide: --playback-slide N, default the last cue slide with 3 or more cues.
+// The tree's file count leaves out the final-head context row (an unchanged file a planned-call stop shows);
+// a tree hidden while a before/after card shows is not measured for sideways scroll.
 // Usage: node cue-check.mjs <deck.html> <out-dir> [--reduce] [--size 1440x900] [--noshots] [--playback-slide N]
 // Env: CHROME = path of the Chrome binary (default: the macOS application).
 import {spawn} from 'node:child_process';
@@ -55,8 +57,8 @@ try{
           const cur=[...t.querySelectorAll('.ft-file.ft-cur')];const c0=cur[0]&&cur[0].getBoundingClientRect();
           const wrap=s.querySelector('.codewrap');
           return {fileNow:s.getAttribute('data-file-now'),panel:wrap&&wrap.getAttribute('data-path'),cur:cur.map(e=>e.dataset.path),
-            curVisible:!!c0&&c0.top>=tr.top-1&&c0.bottom<=tr.bottom+1,files:t.querySelectorAll('.ft-file').length,headerCount:+((s.querySelector('.ftree:not(.ft-sample) .ft-h b')||{}).textContent||0),
-            bold:[...t.querySelectorAll('.ft-file.ft-on')].map(e=>e.dataset.path),treeHScroll:t.scrollWidth>t.clientWidth+1};})(),
+            curVisible:!!c0&&c0.top>=tr.top-1&&c0.bottom<=tr.bottom+1,files:t.querySelectorAll('.ft-file:not(.ft-context)').length,headerCount:+((s.querySelector('.ftree:not(.ft-sample) .ft-h b')||{}).textContent||0),
+            bold:[...t.querySelectorAll('.ft-file.ft-on')].map(e=>e.dataset.path),treeHScroll:getComputedStyle(t).visibility!=='hidden'&&t.scrollWidth>t.clientWidth+1};})(),
         codeFont:(()=>{const b=s.querySelector('.codebody');return b?parseFloat(getComputedStyle(b).fontSize):null;})(),
         codeHScroll:(()=>{const p=s.querySelector('.codepanel');return !!p&&p.scrollWidth>p.clientWidth+1;})(),
         pageHScroll:document.documentElement.scrollWidth>innerWidth+1,
@@ -109,7 +111,7 @@ try{
     o.afterThreeNext=[s.getAttribute('data-cue-now'),a.paused,+a.currentTime.toFixed(3),q('.cuecount').textContent];
     q('.cueprev').click();await w(150);o.afterPrev=[s.getAttribute('data-cue-now'),+a.currentTime.toFixed(3)];
     await a.play();await w(400);const narr=document.getElementById('narrbtn');narr.click();await w(150);
-    o.narrOff=[a.paused,+a.currentTime.toFixed(2),s.getAttribute('data-cue-now'),narr.textContent];narr.click();await w(200);a.pause();
+    o.narrOff=[a.paused,+a.currentTime.toFixed(2),s.getAttribute('data-cue-now'),narr.getAttribute('aria-pressed')];narr.click();await w(200);a.pause();
     a.currentTime=30;await w(300);const rp=q('.replay');o.replayDisplay=getComputedStyle(rp).display;rp.click();await w(60);
     o.afterReplay=[s.getAttribute('data-cue-now'),+a.currentTime.toFixed(2),!a.paused];a.pause();return o;})()`);
   result.errors=events.filter(e=>e.method==='Runtime.exceptionThrown'||(e.method==='Runtime.consoleAPICalled'&&['error','warning'].includes(e.params.type))).map(e=>JSON.stringify(e.params).slice(0,300));

@@ -243,3 +243,66 @@ def test_the_rail_cue_counter_breaks_into_two_whole_lines(browser, deck):
     assert view.evaluate(COUNTER_JS, CODE_SLIDE) == ['start\n3 cues', 2]
     step(view, 1)
     assert view.evaluate(COUNTER_JS, CODE_SLIDE) == ['cue 1\nof 3', 2]
+
+
+ALL_MODE_OVERFLOW_JS = '''async () => {
+  const pause = () => new Promise(r => setTimeout(r, 200));
+  const widest = [...document.querySelectorAll('.btnrow .key')].reduce((a, k) =>
+    !a || k.getBoundingClientRect().right > a.getBoundingClientRect().right ? k : a, null);
+  const atRest = document.documentElement.scrollWidth - innerWidth;
+  return { atRest, rightmost: widest && widest.getAttribute('aria-label') };
+}'''
+
+
+@pytest.mark.parametrize('size', [DESKTOP, WIDE])
+def test_all_slides_mode_never_scrolls_sideways_even_while_a_key_shows_its_name(browser, deck, size):
+    view = open_deck(browser, deck, size)
+    if view.evaluate(LIST_JS)['shown']:
+        view.click('#listbtn')
+    view.click('#allbtn')
+    view.wait_for_timeout(250)
+    seen = view.evaluate(ALL_MODE_OVERFLOW_JS)
+    rightmost = view.locator('.btnrow .key[aria-label="%s"]' % seen['rightmost']).last
+    rightmost.scroll_into_view_if_needed()
+    rightmost.hover()
+    view.wait_for_timeout(250)
+    assert (seen['atRest'], view.evaluate(WIDTH_OVERFLOW_JS)) == (0, 0), seen
+
+
+def test_printing_uses_the_whole_page_width_with_the_list_open(browser, deck):
+    view = open_deck(browser, deck, WIDE)
+    assert view.evaluate(LIST_JS)['shown']
+    view.emulate_media(media='print')
+    page = view.evaluate('() => { const s = getComputedStyle(document.querySelector(".page")); return [s.paddingLeft, s.paddingRight]; }')
+    assert page == ['0px', '0px'], page
+
+
+TEXT_SIZES_JS = '''() => [...document.querySelectorAll('.deckctl *, .slide.on .btnrow *, #slidelist *')]
+  .filter(e => e.getClientRects().length && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()))
+  .map(e => [e.className || e.tagName, e.textContent.trim().slice(0, 20), parseFloat(getComputedStyle(e).fontSize)])
+  .filter(([, , px]) => px < 15)'''
+
+
+def test_no_text_in_the_rail_or_the_slide_list_is_smaller_than_15_px(browser, deck):
+    view = open_deck(browser, deck, WIDE)
+    assert view.evaluate(TEXT_SIZES_JS) == []
+    names = view.evaluate('''() => [...document.querySelectorAll('.key')].filter(k => k.getClientRects().length)
+      .map(k => parseFloat(getComputedStyle(k, '::after').fontSize)).filter(px => px < 15)''')
+    assert names == [], 'key names on hover must be at least 15 px'
+
+
+FOCUS_JS = '''() => { const a = document.activeElement, s = a && a.closest('.slide');
+  return [s ? +s.dataset.slide : null, a && a.closest('.btnrow') ? [...a.classList].filter(c => c !== 'key')[0] : a && a.tagName]; }'''
+
+
+def test_a_slide_change_keeps_keyboard_focus_on_the_same_rail_key(browser, deck):
+    view = open_deck(browser, deck, DESKTOP)
+    view.focus('#slide-%d .cuenext' % CODE_SLIDE)
+    view.keyboard.press('ArrowLeft')
+    wait_on(view, CODE_SLIDE - 1)
+    assert view.evaluate(FOCUS_JS) == [CODE_SLIDE - 1, 'cuenext']
+    view.keyboard.press('ArrowRight')
+    wait_on(view, CODE_SLIDE)
+    view.keyboard.press('ArrowRight')
+    wait_on(view, CODE_SLIDE + 1)
+    assert view.evaluate(FOCUS_JS) == [CODE_SLIDE + 1, 'pp'], 'a slide without that key falls back to play or pause'
