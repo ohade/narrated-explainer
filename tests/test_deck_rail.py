@@ -245,8 +245,7 @@ def test_the_rail_cue_counter_breaks_into_two_whole_lines(browser, deck):
     assert view.evaluate(COUNTER_JS, CODE_SLIDE) == ['cue 1\nof 3', 2]
 
 
-ALL_MODE_OVERFLOW_JS = '''async () => {
-  const pause = () => new Promise(r => setTimeout(r, 200));
+ALL_MODE_OVERFLOW_JS = '''() => {
   const widest = [...document.querySelectorAll('.btnrow .key')].reduce((a, k) =>
     !a || k.getBoundingClientRect().right > a.getBoundingClientRect().right ? k : a, null);
   const atRest = document.documentElement.scrollWidth - innerWidth;
