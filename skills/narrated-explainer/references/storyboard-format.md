@@ -20,7 +20,7 @@ linear interpolation. Setup may be constant at zero, but actual change waits for
 first sentence. Every sentence needs a cue on one of its own words. Extend reveals over speech.
 Camera travel does not count toward the scene's movement share.
 
-Use `SAY` for explicit pronunciation, such as `{"API": "A P I"}`. Never narrate a filesystem
+Use `SAY` for explicit pronunciation, such as `{"SQL": "sequel"}` (never spaced letters; see `storytelling.md`). Never narrate a filesystem
 path. Cues resolve through pronunciation, so an identifier can cue its spoken form. Use color
 by meaning and keep crisp SVG text above watercolor graphics. Label an inference visibly and
 say “we infer” when making one. Preserve the source's claim and uncertainty.
