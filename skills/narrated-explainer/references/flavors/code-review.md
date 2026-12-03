@@ -11,9 +11,24 @@ found elsewhere on the page does not prove placement. A moved branch must not ch
 
 ## Opening and ending
 
-Open with purpose, system boundaries, one whole-system picture, the frozen source range and the
-code-mark legend. End with a self-check and the actual evidence limits.
-Use [the review outline](../../templates/code-review-outline.md).
+Teach in two parts, and never start mid-story. A first slide that plays a scenario before it says
+what the change is for fails the read-back test.
+
+1. **Design meeting, no code panels.** The first slide states the goal (what the change is trying to
+   do), the approach (how) and where in the system it acts, plus the work's status (what is built,
+   what is still missing). Then one whole-system picture, then one slide per part, each one level
+   deeper than the last: its states, its rules, its place in the lifecycle, its guards. Stop when a
+   reader could sketch the mechanism without the code. A summary of the plan is not this part; it
+   explains the mechanism.
+2. **Pair code review.** The frozen source range and the code-mark legend, then code stops in the
+   chosen order, each with the red arrow, cyan bar, green added-line strip and side card below. The
+   narration walks the code the way a colleague would at one screen: what this line does, why it is
+   here, what would break without it. When the design needs a call the branch has not written yet,
+   give it a stop on the unchanged code, labeled as planned, with an arrow at the planned point and the
+   failing test that demands it. Never present a planned call as written code.
+
+End with a self-check and the actual evidence limits: what tests prove at the pinned head, what was
+rerun for this deck, and what is not proven. Use [the review outline](../../templates/code-review-outline.md).
 
 ## By commit
 

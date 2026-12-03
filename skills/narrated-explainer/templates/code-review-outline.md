@@ -19,12 +19,21 @@ Every quoted `Headline en`, `Text en`, `Subtitle en` and `h3 en` is required on 
 
 ## Shared opening
 
-### Slide 1: purpose and whole model
+### Part 1, design meeting: no code panels, one level deeper per slide
 
-- Headline en: `<the behavior and why it matters>`
-- Text en: `<system boundaries>`
-- Picture: `<actor zones and the information that crosses>`
-- Narration: `<spoken English>`
+### Slide 1: goal, approach, where, status
+
+- Headline en: `<the goal: what the change is trying to do>`
+- Text en: `<what>`; Text en: `<how>`; Text en: `<where in the system it acts>`; Text en: `<status: built, missing>`
+- Picture: `<what, how and where side by side>`
+- Narration: `<spoken English; opens by naming the two parts of the walkthrough>`
+
+### Slides 2-n: the problem, the whole system, then one part per slide
+
+- One whole-system picture: `<actor zones and the information that crosses>`
+- Then each part, deeper than the last: `<states, rules, lifecycle, guards>`
+
+### Part 2, pair code review
 
 ### Slide 2: frozen source range and code-mark legend
 
