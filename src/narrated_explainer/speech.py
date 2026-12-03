@@ -21,14 +21,19 @@ BUILT_IN_PRONOUNCE = {
     "k8s": "Kates",
     "Redis": "reddis",
     "stdout": "standard out",
+    # eSpeak reads "A/B" as "uh slash bee"; "A-B" gives two letters (phonemes checked 2026-12-03).
+    "A/B": "A-B",
 }
 # A capital "A" used as a name ("partner A") is read by eSpeak as the article "a" ("uh"), and Whisper hears
 # it as "at" or drops it. Checked 2026-11-18 with espeakng-loader 0.2.4 and faster-whisper base.en, through the
 # story's pronounce map: "Ay" and "ay" were heard as "I", "Ae" as the word "AE", and "A." was heard as the
 # letter "A" and passed the speech check. A sentence-start "A" is the article and stays as written. Only an "A"
-# followed by a space and a word needs the respelling; "A." "A," "A's" "A-grade" and "A/B" are already read as
-# the letter (probed 2026-11-18), and the respelling would turn "Plan A." into "Plan A..".
+# followed by a space and a word needs the respelling; "A." "A," "A's" and "A-grade" are already read as the
+# letter (probed 2026-11-18), and the respelling would turn "Plan A." into "Plan A..". "A/B" is not: eSpeak reads
+# it "uh slash bee", so it has a built-in respelling. A respelling such as "A P I" has the same trap, so a lone
+# capital A inside a respelling also becomes the letter (phonemes checked 2026-12-03).
 LETTER_A = "A."
+LETTER_A_IN_RESPELLING = re.compile(r"(?<!\w)A(?=\s+[^\W_])")
 SYMBOLS = "✓✔✕✖✗×"
 WORD_FOLLOWS = re.compile(r"\s+[^\W_]")
 SENTENCE_START = re.compile(rf"(?:\A[\s{SYMBOLS}]*|[.!?:]\s+)[\"'“‘(\[]*\Z")
@@ -46,7 +51,8 @@ def spoken_text(caption: str, pronounce: dict | None = None, say: str | None = N
         if word == "A" and "A" not in story_pronounce and (
                 SENTENCE_START.search(text, 0, match.start()) or not WORD_FOLLOWS.match(text, match.end())):
             return word
-        return replacements[word]
+        replacement = replacements[word]
+        return replacement if word == "A" else LETTER_A_IN_RESPELLING.sub(LETTER_A, replacement)
 
     text = re.sub(rf"(?<!\w)(?:{words})(?!\w)", respell, text)
     text = re.sub(r"\bms\b", "milliseconds", text)

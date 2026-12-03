@@ -20,7 +20,6 @@ def test_capital_a_followed_by_a_word_is_respelled_as_a_letter(caption, spoken):
     "partner A, then B",
     "Then A's reply waits.",
     "an A-grade link",
-    "the A/B test",
     "Pick A; then wait",
     "Is it A?",
     "(partner A)",
@@ -46,8 +45,23 @@ def test_story_pronounce_for_a_wins_over_the_built_in_rule():
     assert spoken_text("Partner A answers first.", {"A": "Eh"}) == "Partner Eh answers first."
 
 
-def test_story_respelling_that_contains_a_letter_a_is_not_rewritten():
-    assert spoken_text("The API waits.", {"API": "A P I"}) == "The A P I waits."
+# eSpeak reads "A/B" as "uh slash bee" and a respelling "A P I" as "uh P I": a lone capital A before a space
+# is the article to it. Phonemes checked 2026-12-03 with espeakng-loader 0.2.4: "A-B" gives "eI-bi:", and "A." in
+# "A. P I" gives "eI.". A narrated "A/B test" was heard as "a B test".
+def test_a_slash_b_is_spoken_as_two_letters():
+    assert spoken_text("Run the A/B test.") == "Run the A-B test."
+
+
+def test_story_respelling_that_starts_with_a_spaced_letter_a_speaks_the_letter():
+    assert spoken_text("The API waits.", {"API": "A P I"}) == "The A. P I waits."
+
+
+def test_story_respelling_of_a_slash_b_with_a_space_speaks_the_letter():
+    assert spoken_text("the A/B test", {"A/B": "A B"}) == "the A. B test"
+
+
+def test_story_respelling_without_a_lone_capital_a_is_unchanged():
+    assert spoken_text("The SQL query", {"SQL": "sequel"}) == "The sequel query"
 
 
 def test_say_text_gets_the_same_letter_rule():

@@ -69,7 +69,8 @@ Read `../storytelling.md` for caption and pacing rules.
 - `story.json` holds every word: title, description, modes, timing, the at-rest caption, intro
   steps and moments. Captions are the narration script. Write them to be heard: short sentences,
   present tense, concrete numbers, no abbreviations the voice would stumble on (add them to
-  `pronounce`, for example `"API": "A P I"`).
+  `pronounce`, for example `"SQL": "sequel"`; never respell with spaces between letters, see
+  `references/storytelling.md`).
 - `scene.js` holds the pure model `stateAt(mode, t)` and the drawing. Build every SVG node once
   in `build`, and in `draw` only change attributes from `state` and `ctx`. Use the kit's
   primitives before drawing your own. Read `../scene-authoring.md` for the kit API and
